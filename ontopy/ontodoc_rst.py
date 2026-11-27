@@ -5,6 +5,7 @@ A module for documenting ontologies.
 # pylint: disable=fixme,too-many-lines,no-member,too-many-instance-attributes
 # pylint: disable=invalid-name
 # pylint: disable=line-too-long # SHOULD BE REMOVED LATER, because of templates
+import hashlib
 import re
 import time
 import warnings
@@ -16,6 +17,7 @@ from urllib.parse import urlparse
 
 import rdflib
 from rdflib import DCTERMS, OWL, URIRef
+from rdflib.collection import Collection
 
 from ontopy.ontology import Ontology, get_ontology
 from ontopy.utils import asstring, get_label, getiriname
@@ -86,6 +88,517 @@ def _get_annotation_rank(onto: Ontology):
 
     all_props = list(onto.annotation_properties(imported=True))
     return sorted(all_props, key=rank)
+
+
+_DC = "http://purl.org/dc/elements/1.1/"
+_DCT = "http://purl.org/dc/terms/"
+_OWL = "http://www.w3.org/2002/07/owl#"
+_RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+_RDFS = "http://www.w3.org/2000/01/rdf-schema#"
+_SKOS = "http://www.w3.org/2004/02/skos/core#"
+_FOAF = "http://xmlns.com/foaf/0.1/"
+_SCHEMA = "https://schema.org/"
+_VANN = "http://purl.org/vocab/vann/"
+_EMMO_ELUCIDATION = (
+    "https://w3id.org/emmo#EMMO_967080e5_2f42_4eb2_a3a9_c58143e835f9"
+)
+
+# Preferred order of the ontology-level metadata on the About page.
+# Properties that are not listed here are still shown, after the listed
+# ones, sorted alphabetically by their display label.
+ABOUT_ORDER = [
+    # Identity and versioning
+    _DCT + "alternative",
+    _OWL + "versionIRI",
+    _OWL + "versionInfo",
+    _OWL + "priorVersion",
+    _OWL + "backwardCompatibleWith",
+    _OWL + "incompatibleWith",
+    _VANN + "preferredNamespacePrefix",
+    _VANN + "preferredNamespaceUri",
+    # Prose
+    _DCT + "abstract",
+    _DCT + "description",
+    _DC + "description",
+    _RDFS + "comment",
+    _EMMO_ELUCIDATION,
+    _SKOS + "definition",
+    _SKOS + "note",
+    # People and organisations
+    _DCT + "creator",
+    _DC + "creator",
+    _DCT + "contributor",
+    _DC + "contributor",
+    _DCT + "publisher",
+    _DC + "publisher",
+    # Legal and citation
+    _DCT + "license",
+    _DCT + "rights",
+    _DC + "rights",
+    _DCT + "accessRights",
+    _DCT + "bibliographicCitation",
+    # Dates
+    _DCT + "created",
+    _DCT + "issued",
+    _DCT + "modified",
+    # Relations
+    _OWL + "imports",
+    _DCT + "source",
+    _DCT + "references",
+    _DCT + "hasFormat",
+    _RDFS + "seeAlso",
+    _FOAF + "homepage",
+    _FOAF + "logo",
+    _SCHEMA + "logo",
+]
+
+# Properties whose values are rendered as paragraphs in their own section.
+ABOUT_PROSE_PROPERTIES = {
+    _DCT + "abstract",
+    _DCT + "description",
+    _DC + "description",
+    _RDFS + "comment",
+    _EMMO_ELUCIDATION,
+    _SKOS + "definition",
+    _SKOS + "note",
+}
+
+# Properties used for the page/module title (first one found is used).
+ABOUT_TITLE_PROPERTIES = [
+    _DCT + "title",
+    _DC + "title",
+    _RDFS + "label",
+    _SKOS + "prefLabel",
+]
+
+# Properties used for the short module summary in the reference index.
+SUMMARY_PROPERTIES = [
+    _DCT + "abstract",
+    _DCT + "description",
+    _DC + "description",
+    _RDFS + "comment",
+]
+
+# Properties used to find a human-readable name for a resource that is
+# the value of a metadata property (e.g. a creator or an imported
+# ontology).
+_NAME_PROPERTIES = [
+    _DCT + "title",
+    _DC + "title",
+    _SKOS + "prefLabel",
+    _RDFS + "label",
+    _FOAF + "name",
+    _SCHEMA + "name",
+    "http://schema.org/name",
+]
+
+_IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp")
+_IMAGE_PROPERTIES = {_FOAF + "logo", _SCHEMA + "logo", "http://schema.org/logo"}
+_URL_RE = re.compile(r"^(https?|ftp)://\S+$")
+
+
+def _rst_escape(text: str) -> str:
+    """Escape text so that it is rendered literally by reStructuredText."""
+    text = str(text).replace("\\", "\\\\")
+    for char in "*`|<>":
+        text = text.replace(char, "\\" + char)
+    # Trailing underscores create hyperlink references; leading ones targets
+    text = re.sub(r"(?<=\w)_(?=\W|$)", r"\\_", text)
+    text = re.sub(r"(?:(?<=\s)|^)_(?=\w)", r"\\_", text)
+    return text
+
+
+def _rst_prose(text: str) -> "list[str]":
+    """Return prose as escaped RST lines, keeping paragraph breaks."""
+    lines = []
+    for line in str(text).strip().splitlines():
+        line = line.strip()
+        if line.startswith(".."):
+            line = "\\" + line
+        lines.append(_rst_escape(line))
+    return lines
+
+
+def _rst_link(url: str, text: "Optional[str]" = None) -> str:
+    """Return an anonymous RST hyperlink."""
+    url = str(url)
+    if not text or str(text) == url:
+        if _URL_RE.match(url):
+            return f"`{_rst_escape(url)} <{url}>`__"
+        return _rst_escape(url)
+    return f"`{_rst_escape(text)} <{url}>`__"
+
+
+def _image_ref(url: str) -> str:
+    """Return a stable RST substitution name for an image URL."""
+    return "image-" + hashlib.sha256(url.encode("utf8")).hexdigest()[:10]
+
+
+def _humanize(name: str) -> "Optional[str]":
+    """Turn a camelCase or snake_case IRI name into a readable label.
+
+    Returns None for opaque names (e.g. ``EMMO_<uuid>``) that cannot be
+    turned into anything meaningful.
+    """
+    if not re.match(r"^[A-Za-z][A-Za-z_-]*$", name):
+        return None
+    spaced = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", name)
+    words = spaced.replace("_", " ").replace("-", " ").split()
+    words = [w if w.isupper() else w.lower() for w in words]
+    text = " ".join(words)
+    return text[:1].upper() + text[1:]
+
+
+class OntologyMetadataDocumentation:
+    """Documentation of the ontology-level metadata (the ontology header).
+
+    All triples with the ontology node as subject are included,
+    regardless of which annotation properties are used.  Properties
+    listed in `order` come first, in that order.  Everything else
+    follows, sorted alphabetically by display label.
+
+    Arguments:
+        ontology: The ontology to document.
+        order: Preferred order of metadata properties, as full IRIs or
+            CURIEs (e.g. ``"dcterms:abstract"``).  Defaults to
+            :data:`ABOUT_ORDER`.
+        exclude: Metadata properties to leave out, as full IRIs or CURIEs.
+        title: Page title.  Defaults to the title of the ontology.
+        lang: Preferred language for literals.
+    """
+
+    def __init__(  # pylint: disable=too-many-arguments
+        self,
+        ontology: Ontology,
+        *,
+        order: "Optional[Iterable[str]]" = None,
+        exclude: "Optional[Iterable[str]]" = None,
+        title: "Optional[str]" = None,
+        lang: str = "en",
+    ) -> None:
+        self.ontology = ontology
+        self.graph = ontology.world.as_rdflib_graph()
+        self.lang = lang
+        self.title = title
+        self.order = [
+            self.expand(iri)
+            for iri in (ABOUT_ORDER if order is None else order)
+        ]
+        self.exclude = {self.expand(iri) for iri in (exclude or [])}
+
+    # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
+    @property
+    def node(self) -> URIRef:
+        """The IRI of the ontology node (subject of the metadata)."""
+        world = self.ontology.world
+        # pylint: disable=protected-access
+        return URIRef(world._unabbreviate(self.ontology.storid))
+
+    def expand(self, curie: str) -> str:
+        """Expand a CURIE using the namespaces known to the ontology."""
+        curie = str(curie)
+        if "://" in curie or ":" not in curie:
+            return curie
+        prefix, name = curie.split(":", 1)
+        namespaces = {p: str(ns) for p, ns in self.graph.namespaces()}
+        namespaces.setdefault("dcterms", _DCT)
+        namespaces.setdefault("dc", _DC)
+        namespaces.setdefault("vann", _VANN)
+        if prefix in namespaces:
+            return namespaces[prefix] + name
+        if self.ontology.prefix and prefix == self.ontology.prefix:
+            return self.ontology.base_iri + name
+        warnings.warn(f"Cannot expand CURIE '{curie}', unknown prefix")
+        return curie
+
+    def _select_lang(self, literals: list) -> list:
+        """Select literals in the preferred language.
+
+        Literals tagged with the preferred language and untagged literals
+        are returned.  If there are none, all literals are returned.
+        """
+        selected = [
+            lit
+            for lit in literals
+            if getattr(lit, "language", None) in (None, self.lang)
+        ]
+        return selected if selected else literals
+
+    def _values(self, subject, predicate) -> list:
+        """Return the objects of (subject, predicate), with language
+        filtering of literals and expansion of RDF lists."""
+        values = []
+        for obj in self.graph.objects(subject, URIRef(predicate)):
+            if (
+                isinstance(obj, rdflib.BNode)
+                and (
+                    obj,
+                    rdflib.RDF.first,
+                    None,
+                )
+                in self.graph
+            ):
+                values.extend(Collection(self.graph, obj))
+            else:
+                values.append(obj)
+        literals = [v for v in values if isinstance(v, rdflib.Literal)]
+        others = [v for v in values if not isinstance(v, rdflib.Literal)]
+        return sorted(self._select_lang(literals), key=str) + sorted(
+            others, key=str
+        )
+
+    def property_label(self, predicate: str) -> str:
+        """Return a human-readable label for a metadata property."""
+        for prop in (_SKOS + "prefLabel", _RDFS + "label"):
+            labels = [
+                v
+                for v in self._values(URIRef(str(predicate)), prop)
+                if isinstance(v, rdflib.Literal)
+            ]
+            if labels:
+                return " ".join(str(labels[0]).split())
+        return _humanize(
+            re.split(r"[#/]", str(predicate).rstrip("#/"))[-1]
+        ) or self.curie(predicate)
+
+    def curie(self, iri: str) -> str:
+        """Return `iri` as a CURIE if a matching prefix is known,
+        otherwise the full IRI."""
+        iri = str(iri)
+        candidates = [(p, str(ns)) for p, ns in self.graph.namespaces()]
+        if self.ontology.prefix:
+            candidates.append((self.ontology.prefix, self.ontology.base_iri))
+        matches = [
+            (prefix, ns)
+            for prefix, ns in candidates
+            if prefix and iri.startswith(ns) and len(iri) > len(ns)
+        ]
+        if not matches:
+            return iri
+        prefix, ns = max(matches, key=lambda match: len(match[1]))
+        return f"{prefix}:{iri[len(ns):]}"
+
+    def resource_name(self, iri) -> "Optional[str]":
+        """Return a human-readable name of a resource, if the ontology
+        (or anything loaded with it) provides one."""
+        subject = URIRef(str(iri).rstrip("#/"))
+        # A version IRI of a loaded ontology refers to that ontology
+        for onto_node in self.graph.subjects(rdflib.OWL.versionIRI, subject):
+            subject = onto_node
+            break
+        if subject == self.node:
+            # Don't name the ontology (or its version IRI) by its own title
+            return None
+        for prop in _NAME_PROPERTIES:
+            names = self._values(subject, prop)
+            names = [n for n in names if isinstance(n, rdflib.Literal)]
+            if names:
+                name = str(names[0])
+                version = self.graph.value(subject, rdflib.OWL.versionInfo)
+                if (
+                    subject,
+                    rdflib.RDF.type,
+                    rdflib.OWL.Ontology,
+                ) in self.graph:
+                    if version:
+                        name = f"{name} (version {version})"
+                return name
+        return None
+
+    def _format_value(self, value, predicate: str) -> str:
+        """Return an RST-formatted metadata value."""
+        if isinstance(value, rdflib.BNode):
+            return self._format_bnode(value)
+        text = str(value)
+        if isinstance(value, rdflib.Literal):
+            lang = value.language
+            if _URL_RE.match(text):
+                return self._format_iri(text, predicate)
+            rst = " ".join(_rst_escape(text).split())
+            return f"{rst} ({lang})" if lang and lang != self.lang else rst
+        return self._format_iri(text, predicate)
+
+    def _format_iri(self, iri: str, predicate: str) -> str:
+        """Return an RST link to `iri`, using a name if one is known."""
+        if predicate in _IMAGE_PROPERTIES or iri.lower().endswith(
+            _IMAGE_SUFFIXES
+        ):
+            return f"|{_image_ref(iri)}|"
+        return _rst_link(iri, self.resource_name(iri))
+
+    def _format_bnode(self, bnode) -> str:
+        """Return a one-line RST rendering of a blank node, like a creator
+        given as ``[ foaf:name "..." ; foaf:mbox <...> ]``."""
+        name = None
+        for prop in _NAME_PROPERTIES:
+            names = self._values(bnode, prop)
+            if names:
+                name = _rst_escape(names[0])
+                break
+        details = []
+        for pred in sorted(set(self.graph.predicates(bnode, None)), key=str):
+            if str(pred) in _NAME_PROPERTIES or pred == rdflib.RDF.type:
+                continue
+            for val in self._values(bnode, pred):
+                details.append(
+                    f"{_rst_escape(self.property_label(pred))}: "
+                    f"{self._format_value(val, str(pred))}"
+                )
+        if name and details:
+            return f"{name} ({'; '.join(details)})"
+        return name or "; ".join(details)
+
+    # ------------------------------------------------------------------
+    # Public API
+    # ------------------------------------------------------------------
+    def get_names(self, predicate: str) -> "list[str]":
+        """Return the values of `predicate` on the ontology node as plain
+        strings.  Resources are represented by their name if one is
+        known, otherwise by their IRI."""
+        names = []
+        for val in self._values(self.node, self.expand(predicate)):
+            if isinstance(val, rdflib.BNode):
+                found = [
+                    v
+                    for prop in _NAME_PROPERTIES
+                    for v in self._values(val, prop)
+                ]
+                if found:
+                    names.append(str(found[0]))
+            elif isinstance(val, rdflib.Literal):
+                names.append(str(val))
+            else:
+                names.append(self.resource_name(val) or str(val))
+        return names
+
+    def get_title(self) -> str:
+        """Return the title of the ontology."""
+        if self.title:
+            return self.title
+        for prop in ABOUT_TITLE_PROPERTIES:
+            values = self._values(self.node, prop)
+            if values:
+                return " ".join(str(values[0]).split())
+        return self.ontology.name
+
+    def _title_property(self) -> "Optional[str]":
+        """Return the property used for the title, if any."""
+        if self.title:
+            return None
+        for prop in ABOUT_TITLE_PROPERTIES:
+            if self._values(self.node, prop):
+                return prop
+        return None
+
+    def get_metadata(self) -> "list[tuple[str, str, list]]":
+        """Return the ontology metadata as an ordered list of
+        ``(predicate_iri, label, values)`` tuples.
+
+        `rdf:type` and the property used for the title are not included.
+        """
+        skip = {str(rdflib.RDF.type), self._title_property()} | self.exclude
+        predicates = {
+            str(p) for p in self.graph.predicates(self.node, None)
+        } - skip
+        ordered = [p for p in self.order if p in predicates]
+        rest = sorted(
+            predicates - set(ordered),
+            key=lambda p: (self.property_label(p).lower(), p),
+        )
+        metadata = []
+        for pred in ordered + rest:
+            values = self._values(self.node, pred)
+            if values:
+                metadata.append((pred, self.property_label(pred), values))
+        return metadata
+
+    def _field(self, label: str, pred: str, values: list) -> "list[str]":
+        """Return RST lines for a field list entry."""
+        name = _rst_escape(label).replace(":", "\\:")
+        formatted = [self._format_value(v, pred) for v in values]
+        if len(formatted) == 1:
+            return [f":{name}: {formatted[0]}"]
+        return [f":{name}:", ""] + [f"   - {v}" for v in formatted] + [""]
+
+    def _images(self, metadata) -> "list[str]":
+        """Return substitution definitions for images in `metadata`."""
+        lines = []
+        seen = set()
+        for pred, _, values in metadata:
+            for val in values:
+                text = str(val)
+                if isinstance(val, rdflib.BNode) or text in seen:
+                    continue
+                if pred in _IMAGE_PROPERTIES or (
+                    _URL_RE.match(text)
+                    and text.lower().endswith(_IMAGE_SUFFIXES)
+                ):
+                    seen.add(text)
+                    lines.extend(
+                        [
+                            f".. |{_image_ref(text)}| image:: {text}",
+                            "   :alt: " + _rst_escape(text),
+                            "   :height: 80px",
+                        ]
+                    )
+        return lines
+
+    def get_doc(self, header: bool = True) -> str:
+        """Return the About page as reStructuredText."""
+        metadata = self.get_metadata()
+        lines = []
+        if header:
+            title = _rst_escape(self.get_title())
+            lines.extend(["=" * len(title), title, "=" * len(title), ""])
+
+        # Facts derived from the ontology itself, rather than from triples
+        lines.append(f":Ontology IRI: {_rst_link(str(self.node))}")
+        lines.append(f":Namespace: {_rst_escape(self.ontology.base_iri)}")
+
+        in_section = False
+        for pred, label, values in metadata:
+            if pred in ABOUT_PROSE_PROPERTIES:
+                heading = _rst_escape(label)
+                lines.extend(["", heading, "-" * len(heading), ""])
+                for i, val in enumerate(values):
+                    if i:
+                        lines.append("")
+                    lines.extend(_rst_prose(val))
+                    lang = getattr(val, "language", None)
+                    if lang and lang != self.lang:
+                        lines.append(f"({lang})")
+                in_section = True
+            else:
+                if in_section:
+                    lines.extend(["", "Details", "-------", ""])
+                    in_section = False
+                lines.extend(self._field(label, pred, values))
+
+        images = self._images(metadata)
+        if images:
+            lines.extend([""] + images)
+        return "\n".join(lines) + "\n"
+
+    def get_summary(self) -> str:
+        """Return a short RST summary of the ontology, for use at the
+        top of a module in the reference index."""
+        lines = [f":IRI: {_rst_link(str(self.node))}"]
+        version = self._values(self.node, _OWL + "versionInfo")
+        if version:
+            lines.append(f":Version: {_rst_escape(version[0])}")
+        for prop in SUMMARY_PROPERTIES:
+            values = self._values(self.node, prop)
+            if values:
+                lines.append("")
+                lines.extend(_rst_prose(values[0]))
+                break
+        return "\n".join(lines) + "\n"
+
+    def write_doc(self, docfile: "str | Path" = "about.rst") -> None:
+        """Write the About page to `docfile`."""
+        Path(docfile).write_text(self.get_doc(), encoding="utf8")
 
 
 def _extract_all_annotations(value_list, lang="en"):
@@ -218,6 +731,7 @@ class ModuleDocumentation:
         subsections: str = "all",
         header: bool = True,
         include_module_prefix: bool = True,
+        summary: "Optional[str]" = None,
     ) -> str:
         # pylint: disable=too-many-branches,too-many-locals,too-many-statements
         """Return reference documentation of all module entities.
@@ -236,6 +750,8 @@ class ModuleDocumentation:
                 documentation.
             include_module_prefix: Whether to prefix header title with
                 ``"Module:"``.
+            summary: Optional reStructuredText to insert right after the
+                header, e.g. a short description of the module.
 
         Returns:
             String with reference documentation.
@@ -267,6 +783,8 @@ class ModuleDocumentation:
             lines.append(
                 self.get_header(include_module_prefix=include_module_prefix)
             )
+        if summary:
+            lines.extend([summary, ""])
 
         annotations_ranked = _get_annotation_rank(self.ontology)
 
@@ -407,7 +925,7 @@ class ModuleDocumentation:
                         self.ontology,
                     )
                 else:
-                    strval += _linkify_value(val)
+                    strval += str(_linkify_value(val))
                     strval = strval.replace("\n", "<br>")
 
             # Build a self-contained snippet to prevent table misalignment
@@ -717,7 +1235,13 @@ class ReferenceDocumentation:
         header = "=" * len(self.title)
         return f"\n{header}\n{self.title}\n{header}\n"
 
-    def get_refdoc(self, header: bool = True, subsections: str = "all") -> str:
+    def get_refdoc(
+        self,
+        header: bool = True,
+        subsections: str = "all",
+        module_summary: bool = False,
+        about: "Optional[tuple[str, Ontology]]" = None,
+    ) -> str:
         """Return reference documentation of all module entities.
 
         Arguments:
@@ -726,6 +1250,12 @@ class ReferenceDocumentation:
             subsections: Comma-separated list of subsections to include in
                 the returned documentation. See ModuleDocumentation.get_refdoc()
                 for more info.
+            module_summary: Whether to add a short summary (IRI, version
+                and abstract) below the header of each module.
+            about: Optional ``(docname, ontology)`` tuple referring to an
+                About page documenting the metadata of `ontology`.  The
+                module documenting that ontology links to the About page
+                instead of showing a summary.
 
         Returns:
             String with reference documentation.
@@ -741,16 +1271,43 @@ class ReferenceDocumentation:
             md.get_refdoc(
                 subsections=subsections,
                 include_module_prefix=include_module_prefix,
+                summary=self._module_summary(md, module_summary, about),
             )
             for md in nonempty_modules
         )
         return "\n".join(moduledocs)
 
+    @staticmethod
+    def _module_summary(
+        md: "ModuleDocumentation",
+        module_summary: bool,
+        about: "Optional[tuple[str, Ontology]]",
+    ) -> "Optional[str]":
+        """Return the summary to show below the header of module `md`."""
+        if about and md.ontology is not None:
+            docname, about_onto = about
+            if md.ontology.base_iri == about_onto.base_iri:
+                return (
+                    f"See :doc:`{docname}` for the metadata of this "
+                    "ontology.\n"
+                )
+        if module_summary and md.ontology is not None:
+            return OntologyMetadataDocumentation(md.ontology).get_summary()
+        return None
+
     def top_ontology(self) -> Ontology:
         """Return the top-level ontology."""
         return self.module_documentations[0].ontology
 
-    def write_refdoc(self, docfile=None, subsections="all", orphan=False):
+    def write_refdoc(  # pylint: disable=too-many-arguments
+        self,
+        docfile=None,
+        subsections="all",
+        orphan=False,
+        *,
+        module_summary=False,
+        about=None,
+    ):
         """Write reference documentation to disk.
 
         Arguments:
@@ -760,10 +1317,16 @@ class ReferenceDocumentation:
                 the returned documentation. See ModuleDocumentation.get_refdoc()
                 for more info.
             orphan: Whether to mark the generated page as orphaned in Sphinx.
+            module_summary: See get_refdoc().
+            about: See get_refdoc().
         """
         if not docfile:
             docfile = self.top_ontology().name + ".rst"
-        content = self.get_refdoc(subsections=subsections)
+        content = self.get_refdoc(
+            subsections=subsections,
+            module_summary=module_summary,
+            about=about,
+        )
         if orphan:
             content = f":orphan:\n\n{content}"
         Path(docfile).write_text(content, encoding="utf8")
@@ -781,6 +1344,18 @@ class OntologyDocumentation:
             Implies ``imported=True``.
         iri_regex: Optional regular expression for filtering entity IRIs.
         title: Title for the primary reference index. Default: Reference Index
+        subsections: Comma-separated subsections to include in the primary
+            reference index.
+        module_summary: Whether to show a short summary (IRI, version and
+            abstract) below the header of each module in the primary
+            reference index.
+        about: Whether to generate an About page with the metadata of the
+            top ontology.
+        about_title: Title of the About page in the navigation.
+        about_order: Preferred order of the metadata properties on the
+            About page, as IRIs or CURIEs.  Default: :data:`ABOUT_ORDER`.
+        about_exclude: Metadata properties to leave out of the About page,
+            as IRIs or CURIEs.
 
     """
 
@@ -793,10 +1368,16 @@ class OntologyDocumentation:
         iri_regex: "Optional[str]" = None,
         title: str = "Reference Index",
         subsections: str = "all",
+        module_summary: bool = True,
+        about: bool = True,
+        about_title: str = "About",
+        about_order: "Optional[Iterable[str]]" = None,
+        about_exclude: "Optional[Iterable[str]]" = None,
     ) -> None:
         self.reference_documentations = []
         self._reference_docnames = []
         self._reference_subsections = []
+        self._reference_module_summary = []
         self.add_reference(
             ontologies=ontologies,
             imported=imported,
@@ -804,13 +1385,63 @@ class OntologyDocumentation:
             iri_regex=iri_regex,
             title=title,
             subsections=subsections,
+            module_summary=module_summary,
         )
+        self.about_title = about_title
+        self.about = (
+            OntologyMetadataDocumentation(
+                self.top_ontology(),
+                order=about_order,
+                exclude=about_exclude,
+            )
+            if about
+            else None
+        )
+
+    @property
+    def about_docname(self) -> "Optional[str]":
+        """Docname (without suffix) of the About page, or None if there
+        is no About page."""
+        if self.about is None:
+            return None
+        docname = "about"
+        while docname in self._reference_docnames:
+            docname = f"{docname}-ontology"
+        return docname
+
+    def _about_ref(self) -> "Optional[tuple[str, Ontology]]":
+        """Return the `about` argument for ReferenceDocumentation."""
+        if self.about is None:
+            return None
+        return (self.about_docname, self.about.ontology)
+
+    def get_about_doc(self) -> str:
+        """Return the About page as reStructuredText."""
+        if self.about is None:
+            raise ValueError("About page is disabled")
+        return self.about.get_doc()
+
+    def write_about_doc(
+        self,
+        outdir: "str | Path" = ".",
+        overwrite: bool = False,
+    ) -> None:
+        """Write the About page to `outdir`, if enabled."""
+        if self.about is None:
+            return
+        outfile = Path(outdir) / f"{self.about_docname}.rst"
+        if outfile.exists() and not overwrite:
+            warnings.warn(f"About file already exists: {outfile}")
+            return
+        outfile.parent.mkdir(parents=True, exist_ok=True)
+        self.about.write_doc(outfile)
 
     def add_reference_documentation(
         self,
         reference_documentation: ReferenceDocumentation,
         docfile: "Optional[str]" = None,
         subsections: str = "all",
+        module_summary: bool = True,
     ) -> None:
         """Add an existing reference documentation object.
 
@@ -820,6 +1451,8 @@ class OntologyDocumentation:
                 If omitted, the top ontology name is used.
             subsections: Comma-separated subsections to include for this
                 reference section. Defaults to ``"all"``.
+            module_summary: Whether to show a short summary below the
+                header of each module.
         """
         self.reference_documentations.append(reference_documentation)
         if docfile:
@@ -828,6 +1461,7 @@ class OntologyDocumentation:
             docname = reference_documentation.top_ontology().name
         self._reference_docnames.append(docname)
         self._reference_subsections.append(subsections or "all")
+        self._reference_module_summary.append(module_summary)
 
     def add_reference(  # pylint: disable=too-many-arguments
         self,
@@ -839,6 +1473,7 @@ class OntologyDocumentation:
         title: str = "Reference Index",
         docfile: "Optional[str]" = None,
         subsections: str = "all",
+        module_summary: bool = True,
     ) -> ReferenceDocumentation:
         """Create and add a reference documentation section.
 
@@ -851,6 +1486,8 @@ class OntologyDocumentation:
             docfile: Optional output filename for this reference section.
             subsections: Comma-separated subsections to include for this
                 reference section. Defaults to ``"all"``.
+            module_summary: Whether to show a short summary below the
+                header of each module.
 
         Returns:
             The newly created :class:`ReferenceDocumentation` instance.
@@ -866,6 +1503,7 @@ class OntologyDocumentation:
             refdoc,
             docfile=docfile,
             subsections=subsections,
+            module_summary=module_summary,
         )
         return refdoc
 
@@ -897,20 +1535,17 @@ class OntologyDocumentation:
         return self.reference_documentations[reference_index].get_refdoc(
             header=header,
             subsections=subsections,
+            module_summary=self._reference_module_summary[reference_index],
+            about=self._about_ref(),
         )
 
     def get_combined_refdoc(self, subsections: "Optional[str]" = None) -> str:
         """Return all reference sections combined in one RST string."""
-        if subsections is not None:
-            return "\n".join(
-                refdoc.get_refdoc(header=True, subsections=subsections)
-                for refdoc in self.reference_documentations
-            )
         return "\n".join(
-            refdoc.get_refdoc(
-                header=True, subsections=self._reference_subsections[idx]
+            self.get_refdoc(
+                header=True, subsections=subsections, reference_index=idx
             )
-            for idx, refdoc in enumerate(self.reference_documentations)
+            for idx in range(len(self.reference_documentations))
         )
 
     def write_refdoc(
@@ -934,6 +1569,8 @@ class OntologyDocumentation:
                 else self._reference_subsections[reference_index]
             ),
             orphan=orphan,
+            module_summary=self._reference_module_summary[reference_index],
+            about=self._about_ref(),
         )
 
     def write_reference_docs(
@@ -943,6 +1580,8 @@ class OntologyDocumentation:
         overwrite: bool = False,
     ) -> None:
         """Write all configured reference sections to separate RST files.
+
+        The About page is also written, if enabled.
 
         Arguments:
             outdir: Output directory for generated reference files.
@@ -963,6 +1602,7 @@ class OntologyDocumentation:
                 reference_index=idx,
                 orphan=(idx > 0),
             )
+        self.write_about_doc(outdir=outdir, overwrite=overwrite)
 
     def write_reference_indices_template(
         self,
@@ -970,15 +1610,19 @@ class OntologyDocumentation:
         overwrite=False,
     ):
         """Write a custom sidebar template linking all reference indices."""
+        pages = [
+            (self._reference_docname(index), refdoc.title)
+            for index, refdoc in enumerate(self.reference_documentations)
+        ]
+        if self.about is not None:
+            pages.insert(0, (self.about_docname, self.about_title))
         links = "\n".join(
-            [
-                "      <li><a href=\"{{ pathto('"
-                + self._reference_docname(index)
-                + "') }}\">"
-                + refdoc.title
-                + "</a></li>"
-                for index, refdoc in enumerate(self.reference_documentations)
-            ]
+            "      <li><a href=\"{{ pathto('"
+            + docname
+            + "') }}\">"
+            + title
+            + "</a></li>"
+            for docname, title in pages
         )
         content = f"""<div class=\"sidebar-secondary-item\">\n  <div class=\"sidebar-secondary-item__title\">Reference Indices</div>\n  <ul class=\"bd-sidenav\">\n{links}\n  </ul>\n</div>\n"""
         outpath = Path(templatefile)
@@ -1016,6 +1660,10 @@ class OntologyDocumentation:
             f"   {self.reference_documentations[0].title} "
             f"<{primary_docname}.rst>"
         )
+        if self.about is not None:
+            entries = (
+                f"   {self.about_title} <{self.about_docname}.rst>\n{entries}"
+            )
 
         if docs_dir is not None and (Path(docs_dir) / "index.md").exists():
             rel_docs = Path(docs_dir).name
@@ -1065,20 +1713,16 @@ class OntologyDocumentation:
         """
         # pylint: disable=redefined-builtin
         md = self.reference_documentations[0].module_documentations[0]
+        meta = OntologyMetadataDocumentation(md.ontology)
 
-        iri = md.ontology.base_iri.rstrip("#/")
-        authors = sorted(md.graph.objects(URIRef(iri), DCTERMS.creator))
-        license = md.graph.value(URIRef(iri), DCTERMS.license, default=None)
-        release = md.graph.value(URIRef(iri), OWL.versionInfo, default="1.0")
+        iri = str(meta.node)
+        authors = meta.get_names(DCTERMS.creator)
+        licenses = meta.get_names(DCTERMS.license)
+        releases = meta.get_names(OWL.versionInfo)
+        license = licenses[0] if licenses else None
+        release = releases[0] if releases else "1.0"
 
-        # FIXME: If authors are URIs, extract their names from the URI
-        author = (
-            ", ".join(
-                a.value if hasattr(a, "value") else str(a) for a in authors
-            )
-            if authors
-            else "<AUTHOR>"
-        )
+        author = ", ".join(authors) if authors else "<AUTHOR>"
         copyright = license if license else f"{time.strftime('%Y')}, {author}"
         base = git_base_url.rstrip("/") if git_base_url else "github.com"
         if base.startswith("http://") or base.startswith("https://"):
@@ -1116,10 +1760,10 @@ class OntologyDocumentation:
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-project = '{md.ontology.name}'
-copyright = '{copyright}'
-author = '{author}'
-release = '{release}'
+project = {md.ontology.name!r}
+copyright = {copyright!r}
+author = {author!r}
+release = {release!r}
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration

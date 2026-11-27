@@ -77,6 +77,9 @@ def test_docs_subcommand_refreshes_generated_inputs(tmp_path, monkeypatch):
                 "GIT_REPOSITORY: ssbd-ontology/core",
                 "GIT_BASE_URL: gitlab.example.org",
                 "BUILD_DIR: build",
+                # `ontokit setup` writes booleans as strings
+                'REFERENCE_IMPORTED: "false"',
+                'REFERENCE_RECURSIVE: "true"',
                 "REFERENCE_INDICES:",
                 "  - title: Combined reference",
                 "    ontology_files:",
@@ -116,7 +119,8 @@ def test_docs_subcommand_refreshes_generated_inputs(tmp_path, monkeypatch):
             return self
 
     class DummyOD:
-        def __init__(self, *_args, **_kwargs):
+        def __init__(self, *_args, **kwargs):
+            self.init_kwargs = kwargs
             self.index_calls = []
             self.conf_calls = []
             self.refdoc_calls = []
@@ -199,6 +203,10 @@ def test_docs_subcommand_refreshes_generated_inputs(tmp_path, monkeypatch):
         )
 
     od = captured["od"]
+    assert od.init_kwargs["imported"] is False
+    assert od.init_kwargs["recursive"] is True
+    assert od.init_kwargs["about"] is True
+    assert od.init_kwargs["module_summary"] is True
     assert loaded_paths == [
         root / "build/core.ttl",
         root / "modules/moduleA.ttl",
@@ -214,6 +222,7 @@ def test_docs_subcommand_refreshes_generated_inputs(tmp_path, monkeypatch):
         "title": "Combined reference",
         "docfile": "combined-reference.rst",
         "subsections": "all",
+        "module_summary": True,
     }
     assert len(od.reference_calls[1][0]) == 1
     assert od.refdoc_calls == [(build_dir, True)]
@@ -235,3 +244,37 @@ def test_docs_subcommand_refreshes_generated_inputs(tmp_path, monkeypatch):
     )
     assert od.css_source == custom_css
     assert not public_dir.exists()
+
+
+def test_config_value_helpers():
+    """Boolean and list config values are validated."""
+    from ontopy.ontokit.docs import _as_bool, _as_str_list
+
+    assert _as_bool(True, "X") is True
+    assert _as_bool("false", "X") is False
+    assert _as_bool("Yes", "X") is True
+    with pytest.raises(ValueError, match="ABOUT_PAGE"):
+        _as_bool("maybe", "ABOUT_PAGE")
+    # Missing or empty values give the default
+    assert _as_bool(None, "X", True) is True
+    assert _as_bool("", "X", False) is False
+    # `ontokit setup` writes booleans as strings; "false" must be False
+    assert _as_bool("false", "REFERENCE_IMPORTED", True) is False
+
+    assert _as_str_list(None, "X") is None
+    assert _as_str_list(["dcterms:abstract"], "X") == ["dcterms:abstract"]
+    with pytest.raises(ValueError, match="ABOUT_ORDER"):
+        _as_str_list("dcterms:abstract", "ABOUT_ORDER")
+
+
+def test_imported_argument_defaults_to_false():
+    """Imported ontologies are only included when `--imported` is given."""
+    import argparse
+
+    from ontopy.ontokit.docs import docs_arguments
+
+    parser = argparse.ArgumentParser()
+    docs_arguments(parser.add_subparsers())
+    assert parser.parse_args(["docs", "root"]).imported is False
+    assert parser.parse_args(["docs", "root", "--imported"]).imported is True
+    assert parser.parse_args(["docs", "root", "-i"]).imported is True

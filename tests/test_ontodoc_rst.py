@@ -92,3 +92,174 @@ def test_ontodoc_slash_namespace_internal_links():
         "{window.location.href='http://example.com/anotheronto/Animal'; "
         'return false;}">Animal</a>'
     ) not in doc
+
+
+ABOUT_TTL = """\
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix ex: <http://example.com/meta#> .
+
+<http://example.com/aboutonto> rdf:type owl:Ontology ;
+    owl:versionIRI <http://example.com/aboutonto/1.2.0> ;
+    owl:versionInfo "1.2.0" ;
+    owl:imports <http://example.com/imported/0.1> ;
+    dcterms:title "About Test Ontology"@en ;
+    dcterms:abstract "An *important* ontology_ for testing."@en ,
+        "En ontologi for testing."@nb ;
+    dcterms:creator [ foaf:name "Ada Lovelace" ;
+                      foaf:mbox <mailto:ada@example.com> ] ;
+    dcterms:contributor ( "Alan Turing" "Grace Hopper" ) ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+    foaf:logo <https://example.com/logo.png> ;
+    ex:fundingProgramme "Horizon Europe" .
+
+ex:fundingProgramme rdf:type owl:AnnotationProperty .
+"""
+
+IMPORTED_TTL = """\
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<http://example.com/imported> rdf:type owl:Ontology ;
+    owl:versionIRI <http://example.com/imported/0.1> ;
+    owl:versionInfo "0.1" ;
+    dcterms:title "Imported Ontology"@en .
+"""
+
+CATALOG_XML = """\
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<catalog prefer="public" xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
+    <uri name="http://example.com/imported/0.1" uri="imported.ttl"/>
+</catalog>
+"""
+
+
+def _about_onto(tmp_path):
+    """Return a loaded ontology with a rich ontology header."""
+    from ontopy import World
+
+    path = tmp_path / "aboutonto.ttl"
+    path.write_text(ABOUT_TTL, encoding="utf8")
+    (tmp_path / "imported.ttl").write_text(IMPORTED_TTL, encoding="utf8")
+    (tmp_path / "catalog-v001.xml").write_text(CATALOG_XML, encoding="utf8")
+    return World().get_ontology(str(path)).load()
+
+
+def test_about_metadata(tmp_path):
+    """All ontology-level metadata should be documented, in the
+    preferred order, with unknown properties last."""
+    from ontopy.ontodoc_rst import OntologyMetadataDocumentation
+
+    onto = _about_onto(tmp_path)
+    md = OntologyMetadataDocumentation(onto)
+
+    assert md.get_title() == "About Test Ontology"
+    preds = [pred for pred, _, _ in md.get_metadata()]
+    dct = "http://purl.org/dc/terms/"
+    assert preds.index(dct + "abstract") < preds.index(dct + "creator")
+    assert preds.index(dct + "creator") < preds.index(
+        "http://www.w3.org/2002/07/owl#imports"
+    )
+    # Unknown properties are not dropped, and come after the ordered ones
+    assert preds[-1] == "http://example.com/meta#fundingProgramme"
+    # The title is used as heading, not repeated as a field
+    assert dct + "title" not in preds
+
+    doc = md.get_doc()
+    assert "About Test Ontology\n===" in doc
+    # Preferred language is selected and RST special chars are escaped
+    assert "An \\*important\\* ontology\\_ for testing." in doc
+    assert "En ontologi" not in doc
+    # Blank-node creator rendered by name, RDF list expanded
+    assert "Ada Lovelace (Mbox: `mailto:ada@example.com" not in doc
+    assert "Ada Lovelace" in doc
+    assert "- Alan Turing" in doc and "- Grace Hopper" in doc
+    # Imported ontology is named by its title and version
+    assert "Imported Ontology (version 0.1)" in doc
+    # Logo rendered as an image
+    assert ".. |image-" in doc and "image:: https://example.com/logo.png" in doc
+    # Derived facts and unknown properties
+    assert ":Namespace: http://example.com/aboutonto" in doc
+    assert ":Funding programme: Horizon Europe" in doc
+
+    summary = md.get_summary()
+    assert ":Version: 1.2.0" in summary
+    assert "important" in summary
+
+
+def test_about_order_and_exclude(tmp_path):
+    """ABOUT order and exclude accept CURIEs."""
+    from ontopy.ontodoc_rst import OntologyMetadataDocumentation
+
+    onto = _about_onto(tmp_path)
+    md = OntologyMetadataDocumentation(
+        onto,
+        order=["owl:imports", "dcterms:creator"],
+        exclude=["dcterms:abstract"],
+    )
+    preds = [pred for pred, _, _ in md.get_metadata()]
+    assert preds[:2] == [
+        "http://www.w3.org/2002/07/owl#imports",
+        "http://purl.org/dc/terms/creator",
+    ]
+    assert "http://purl.org/dc/terms/abstract" not in preds
+    assert md.get_names("dcterms:creator") == ["Ada Lovelace"]
+
+
+def test_about_page_in_ontology_documentation(tmp_path):
+    """The About page is written and linked from the index and sidebar."""
+    from ontopy import get_ontology
+    from ontopy.ontodoc_rst import OntologyDocumentation
+    from ontopy.testutils import ontodir
+
+    onto = get_ontology(ontodir / "ani.ttl").load()
+    od = OntologyDocumentation(onto, recursive=True)
+    od.write_reference_docs(outdir=tmp_path, overwrite=True)
+    od.write_index_template(indexfile=tmp_path / "index.rst", overwrite=True)
+    od.write_reference_indices_template(
+        templatefile=tmp_path / "_templates" / "reference-indices.html",
+        overwrite=True,
+    )
+
+    assert (tmp_path / "about.rst").exists()
+    index = (tmp_path / "index.rst").read_text(encoding="utf8")
+    assert index.index("About <about.rst>") < index.index("<ani.rst>")
+    sidebar = (tmp_path / "_templates" / "reference-indices.html").read_text(
+        encoding="utf8"
+    )
+    assert "pathto('about')" in sidebar
+
+    # Modules get a summary below their header
+    refdoc = (tmp_path / "ani.rst").read_text(encoding="utf8")
+    assert ":IRI: `https://w3id.org/emmo/domain/mammal" in refdoc
+
+    # Without About page and module summaries
+    od = OntologyDocumentation(
+        onto, recursive=True, about=False, module_summary=False
+    )
+    assert od.about_docname is None
+    assert ":IRI:" not in od.get_refdoc()
+    od.write_index_template(indexfile=tmp_path / "index2.rst")
+    assert "about" not in (tmp_path / "index2.rst").read_text(encoding="utf8")
+
+
+def test_module_links_to_about_page(tmp_path):
+    """The module documenting the About ontology links to the About page
+    instead of repeating its metadata."""
+    import owlready2
+
+    from ontopy.ontodoc_rst import OntologyDocumentation
+
+    onto = _about_onto(tmp_path)
+    with onto:
+
+        class Thing1(owlready2.Thing):  # pylint: disable=unused-variable
+            """A class to document."""
+
+    od = OntologyDocumentation(onto, imported=False)
+    assert "See :doc:`about` for the metadata" in od.get_refdoc()
+    assert "Ada Lovelace" in od.get_about_doc()

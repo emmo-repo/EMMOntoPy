@@ -97,6 +97,41 @@ Notes on running `ontokit docs`:
   # REFERENCE_SUBSECTIONS: classes,annotation_properties,data_properties,object_properties,individuals
   ```
 
+* By default, each module in a reference index starts with a short summary
+  taken from the module's own ontology header: its IRI, `owl:versionInfo`
+  and the first of `dcterms:abstract`, `dcterms:description` or
+  `rdfs:comment`.  The module documenting the top ontology links to the
+  About page instead (see below).  Turn this off with:
+
+  ```yaml
+  REFERENCE_MODULE_SUMMARY: false
+  ```
+
+* `ontokit docs` generates an About page (`about.rst`) with all
+  metadata of the top ontology, i.e. all annotations on the ontology
+  header such as abstract, creators, contributors, license, version,
+  imports and namespace.  Only information contained in the ontology is
+  shown, and no annotation is left out: properties that ontokit does not
+  know about are shown after the well-known ones, sorted alphabetically.
+  The About page is listed first in the navigation and in the "Reference
+  Indices" sidebar.  It can be configured with:
+
+  ```yaml
+  ABOUT_PAGE: true          # Default is true
+  ABOUT_TITLE: About        # Title in the navigation
+  # Preferred order of metadata properties (IRIs or CURIEs).  Replaces
+  # the default order.  Properties not listed are shown after these.
+  ABOUT_ORDER:
+    - dcterms:abstract
+    - dcterms:creator
+    - owl:imports
+  # Metadata properties to leave out.
+  ABOUT_EXCLUDE:
+    - rdfs:comment
+  ```
+
+  The default order is defined by `ABOUT_ORDER` in `ontopy/ontodoc_rst.py`.
+
 * It is also possible to add multiple additional reference indices in
   `.ontokit_conf.yml` with `REFERENCE_INDICES`:
 
@@ -111,6 +146,7 @@ Notes on running `ontokit docs`:
       imported: false
       recursive: false
       subsections: all
+      module_summary: true
   ```
 
   Each entry's `ontology_files` list defines the ontology files included in
