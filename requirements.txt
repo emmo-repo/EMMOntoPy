@@ -4,6 +4,6 @@ Owlready2>=0.28,!=0.32,!=0.34,<0.50  # core functionality ontology
 packaging>=26.4,<27
 Pygments>=2.21.0,<3
 pyparsing>=3.3.3
-PyYAML>=6.0.3,<7
+PyYAML>=6.0.4,<7
 rdflib>=7.6.0,<8  # core functionality graph
 requests>=2.34.2,<3
