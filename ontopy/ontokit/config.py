@@ -38,6 +38,16 @@ REFERENCE_INDICES_COMMENT = """\
 # Show IRI, version and abstract below each module header. Default is true.
 # REFERENCE_MODULE_SUMMARY: true
 #
+# Leave entities or whole modules out of the reference indices. They are
+# still loaded, and used on the About page (e.g. names of contributors).
+# Entities are given as IRIs or CURIEs. Modules are given by their IRI,
+# version IRI or name. These apply to all reference indices, unless a
+# REFERENCE_INDICES entry sets its own `exclude` or `exclude_modules`.
+# REFERENCE_EXCLUDE:
+#   - https://example.com/myonto/SomeEntity
+# REFERENCE_EXCLUDE_MODULES:
+#   - https://example.com/myonto/contributors
+#
 # Optional settings for the About page with the ontology metadata.
 # ABOUT_PAGE: true
 # ABOUT_TITLE: About
@@ -61,6 +71,8 @@ REFERENCE_INDICES_COMMENT = """\
 #     recursive: false
 #     subsections: all
 #     module_summary: true
+#     # Overrides REFERENCE_EXCLUDE_MODULES for this index.
+#     exclude_modules: []
 #
 # The deprecated `ontology_file` singular key remains accepted temporarily.
 """

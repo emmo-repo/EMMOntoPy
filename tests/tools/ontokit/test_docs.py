@@ -80,6 +80,8 @@ def test_docs_subcommand_refreshes_generated_inputs(tmp_path, monkeypatch):
                 # `ontokit setup` writes booleans as strings
                 'REFERENCE_IMPORTED: "false"',
                 'REFERENCE_RECURSIVE: "true"',
+                "REFERENCE_EXCLUDE_MODULES:",
+                "  - https://w3id.org/ssbd/core/contributors",
                 "REFERENCE_INDICES:",
                 "  - title: Combined reference",
                 "    ontology_files:",
@@ -90,6 +92,9 @@ def test_docs_subcommand_refreshes_generated_inputs(tmp_path, monkeypatch):
                 "    recursive: false",
                 "    subsections: all",
                 "  - ontology_file: modules/legacy.ttl",
+                "    exclude:",
+                "      - ssbd:Hidden",
+                "    exclude_modules: []",
             ]
         )
         + "\n",
@@ -207,6 +212,10 @@ def test_docs_subcommand_refreshes_generated_inputs(tmp_path, monkeypatch):
     assert od.init_kwargs["recursive"] is True
     assert od.init_kwargs["about"] is True
     assert od.init_kwargs["module_summary"] is True
+    assert od.init_kwargs["exclude"] is None
+    assert od.init_kwargs["exclude_modules"] == [
+        "https://w3id.org/ssbd/core/contributors"
+    ]
     assert loaded_paths == [
         root / "build/core.ttl",
         root / "modules/moduleA.ttl",
@@ -223,8 +232,12 @@ def test_docs_subcommand_refreshes_generated_inputs(tmp_path, monkeypatch):
         "docfile": "combined-reference.rst",
         "subsections": "all",
         "module_summary": True,
+        "exclude": None,
+        "exclude_modules": ["https://w3id.org/ssbd/core/contributors"],
     }
     assert len(od.reference_calls[1][0]) == 1
+    assert od.reference_calls[1][1]["exclude"] == ["ssbd:Hidden"]
+    assert od.reference_calls[1][1]["exclude_modules"] == []
     assert od.refdoc_calls == [(build_dir, True)]
     assert od.index_calls == [
         (build_dir / "index.rst", build_dir / "core.rst", True, docs_dir)

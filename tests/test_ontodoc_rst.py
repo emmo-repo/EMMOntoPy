@@ -350,3 +350,106 @@ def test_module_links_to_about_page(tmp_path):
     od = OntologyDocumentation(onto, imported=False)
     assert "See :doc:`about` for the metadata" in od.get_refdoc()
     assert "Ada Lovelace" in od.get_about_doc()
+
+
+EXCL_TOP_TTL = """\
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix ex: <http://example.com/excl/> .
+
+<http://example.com/excl/top> rdf:type owl:Ontology ;
+    owl:imports <http://example.com/excl/0.1/contributors> ;
+    dcterms:title "Exclude Test Ontology"@en ;
+    dcterms:creator ex:Ada .
+
+ex:KeptClass rdf:type owl:Class ;
+    skos:prefLabel "KeptClass"@en .
+
+ex:HiddenClass rdf:type owl:Class ;
+    skos:prefLabel "HiddenClass"@en .
+"""
+
+EXCL_CONTRIB_TTL = """\
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix ex: <http://example.com/excl/> .
+
+<http://example.com/excl/contributors> rdf:type owl:Ontology ;
+    owl:versionIRI <http://example.com/excl/0.1/contributors> .
+
+ex:Ada rdf:type owl:NamedIndividual , foaf:Person ;
+    foaf:name "Ada Lovelace" .
+"""
+
+EXCL_CATALOG_XML = """\
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<catalog prefer="public" xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
+    <uri name="http://example.com/excl/0.1/contributors"
+         uri="contributors.ttl"/>
+</catalog>
+"""
+
+
+def _excl_onto(tmp_path):
+    """Return a loaded ontology importing a contributors module."""
+    from ontopy import World
+
+    (tmp_path / "top.ttl").write_text(EXCL_TOP_TTL, encoding="utf8")
+    (tmp_path / "contributors.ttl").write_text(
+        EXCL_CONTRIB_TTL, encoding="utf8"
+    )
+    (tmp_path / "catalog-v001.xml").write_text(
+        EXCL_CATALOG_XML, encoding="utf8"
+    )
+    return World().get_ontology(str(tmp_path / "top.ttl")).load()
+
+
+def test_reference_exclude(tmp_path):
+    """Excluded entities and modules are left out of the reference index,
+    but are still used on the About page."""
+    from ontopy.ontodoc_rst import OntologyDocumentation
+
+    onto = _excl_onto(tmp_path)
+
+    # Without exclusion, everything is documented
+    od = OntologyDocumentation(onto, imported=True)
+    refdoc = od.get_refdoc()
+    assert "http://example.com/excl/Ada" in refdoc
+    assert "HiddenClass" in refdoc
+
+    # Modules can be given by IRI, version IRI or name. Entities by
+    # IRI or CURIE.
+    for module in (
+        "http://example.com/excl/contributors",
+        "http://example.com/excl/0.1/contributors",
+        "contributors",
+    ):
+        od = OntologyDocumentation(
+            onto,
+            imported=True,
+            exclude=["ex:HiddenClass"],
+            exclude_modules=[module],
+        )
+        refdoc = od.get_refdoc()
+        assert "KeptClass" in refdoc
+        assert "HiddenClass" not in refdoc, module
+        assert "http://example.com/excl/Ada" not in refdoc, module
+        refdocs = od.reference_documentations[0]
+        assert [o.name for o in refdocs.excluded_modules] == ["contributors"]
+
+        # The About page still uses the excluded contributor
+        about = od.get_about_doc()
+        assert "Ada Lovelace" in about
+
+    # Excluding the top module keeps it as top ontology for the About page
+    od = OntologyDocumentation(
+        onto, imported=True, exclude_modules=["http://example.com/excl/top"]
+    )
+    assert od.top_ontology() is onto
+    assert "KeptClass" not in od.get_refdoc()
+    assert "Exclude Test Ontology" in od.get_about_doc()

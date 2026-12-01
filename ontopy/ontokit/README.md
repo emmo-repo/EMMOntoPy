@@ -132,6 +132,27 @@ Notes on running `ontokit docs`:
 
   The default order is defined by `ABOUT_ORDER` in `ontopy/ontodoc_rst.py`.
 
+* Entities or whole modules can be left out of the reference indices,
+  e.g. a module with the contributors of the ontology.  They are still
+  loaded, so the About page can still use them (like the names of
+  creators and contributors):
+
+  ```yaml
+  # Entities to leave out, as IRIs or CURIEs.
+  REFERENCE_EXCLUDE:
+    - https://example.com/myonto/SomeEntity
+  # Modules to leave out, given by their IRI, version IRI or name.
+  REFERENCE_EXCLUDE_MODULES:
+    - https://example.com/myonto/contributors
+  ```
+
+  These apply to all reference indices.  A `REFERENCE_INDICES` entry can
+  override them with its own `exclude` and `exclude_modules` lists.
+  Excluding a module only works when it is documented as a separate
+  module (i.e. with `imported`/`--imported`), not for a squashed
+  ontology where all modules are merged.  Use `REFERENCE_EXCLUDE` for
+  that case.
+
 * It is also possible to add multiple additional reference indices in
   `.ontokit_conf.yml` with `REFERENCE_INDICES`:
 
@@ -147,6 +168,8 @@ Notes on running `ontokit docs`:
       recursive: false
       subsections: all
       module_summary: true
+      exclude: []            # Optional, overrides REFERENCE_EXCLUDE
+      exclude_modules: []    # Optional, overrides REFERENCE_EXCLUDE_MODULES
   ```
 
   Each entry's `ontology_files` list defines the ontology files included in

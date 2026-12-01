@@ -251,6 +251,52 @@ def _humanize(name: str) -> "Optional[str]":
     return text[:1].upper() + text[1:]
 
 
+def _expand_curie(ontology: "Ontology", curie: str) -> str:
+    """Expand `curie` using the namespaces known to `ontology`.
+
+    Full IRIs and strings without a colon are returned unchanged.
+    """
+    curie = str(curie)
+    if "://" in curie or ":" not in curie:
+        return curie
+    prefix, name = curie.split(":", 1)
+    graph = ontology.world.as_rdflib_graph()
+    namespaces = {p: str(ns) for p, ns in graph.namespaces()}
+    namespaces.update(getattr(ontology, "namespace_bindings", {}) or {})
+    namespaces.setdefault("dcterms", _DCT)
+    namespaces.setdefault("dc", _DC)
+    namespaces.setdefault("vann", _VANN)
+    if prefix in namespaces:
+        return namespaces[prefix] + name
+    if ontology.prefix and prefix == ontology.prefix:
+        return ontology.base_iri + name
+    warnings.warn(f"Cannot expand CURIE '{curie}', unknown prefix")
+    return curie
+
+
+def _ontology_identifiers(ontology: "Ontology") -> "set[str]":
+    """Return strings that identify `ontology` as a module.
+
+    These are the ontology IRI, its version IRI(s), its base IRI (with
+    and without trailing separator) and its name.
+    """
+    world = ontology.world
+    # pylint: disable=protected-access
+    iri = world._unabbreviate(ontology.storid)
+    graph = world.as_rdflib_graph()
+    ids = {
+        iri,
+        iri.rstrip("#/"),
+        ontology.base_iri,
+        ontology.base_iri.rstrip("#/"),
+        ontology.name,
+    }
+    ids.update(
+        str(version) for version in graph.objects(URIRef(iri), OWL.versionIRI)
+    )
+    return ids
+
+
 class OntologyMetadataDocumentation:
     """Documentation of the ontology-level metadata (the ontology header).
 
@@ -300,21 +346,7 @@ class OntologyMetadataDocumentation:
 
     def expand(self, curie: str) -> str:
         """Expand a CURIE using the namespaces known to the ontology."""
-        curie = str(curie)
-        if "://" in curie or ":" not in curie:
-            return curie
-        prefix, name = curie.split(":", 1)
-        namespaces = {p: str(ns) for p, ns in self.graph.namespaces()}
-        namespaces.update(getattr(self.ontology, "namespace_bindings", {}))
-        namespaces.setdefault("dcterms", _DCT)
-        namespaces.setdefault("dc", _DC)
-        namespaces.setdefault("vann", _VANN)
-        if prefix in namespaces:
-            return namespaces[prefix] + name
-        if self.ontology.prefix and prefix == self.ontology.prefix:
-            return self.ontology.base_iri + name
-        warnings.warn(f"Cannot expand CURIE '{curie}', unknown prefix")
-        return curie
+        return _expand_curie(self.ontology, curie)
 
     def _select_lang(self, literals: list) -> list:
         """Select literals in the preferred language.
@@ -705,18 +737,22 @@ class ModuleDocumentation:
         title: Header title.  Be default it is inferred from title of
         iri_regex: A regular expression that the IRI of documented entities
             should match.
+        exclude: IRIs of entities that should not be documented.
     """
 
-    def __init__(
+    def __init__(  # pylint: disable=too-many-arguments
         self,
         ontology: "Optional[Ontology]" = None,
         entities: "Optional[Iterable[Entity]]" = None,
         title: "Optional[str]" = None,
         iri_regex: "Optional[str]" = None,
+        *,
+        exclude: "Optional[Iterable[str]]" = None,
     ) -> None:
         self.ontology = ontology
         self.title = title
         self.iri_regex = iri_regex
+        self.exclude = set(exclude or ())
         self.graph = (
             ontology.world.as_rdflib_graph() if ontology else rdflib.Graph()
         )
@@ -755,6 +791,8 @@ class ModuleDocumentation:
         entities to document.
         """
         if self.iri_regex and not re.match(self.iri_regex, entity.iri):
+            return
+        if entity.iri in self.exclude:
             return
 
         if isinstance(entity, owlready2.ThingClass):
@@ -987,7 +1025,6 @@ class ModuleDocumentation:
                 if count > 0 and not key == "Restrictions":
                     strval += ", "
                 count += 1
-                print(val)
                 if hasattr(val, "iri"):
                     strval += _html_links(val.iri, get_label(val))
                 elif iri:
@@ -1265,9 +1302,17 @@ class ReferenceDocumentation:
             should match.
         title: Title of the reference index section. Defaults to
             ``"Reference Index"``.
+        exclude: Entities that should not be listed, as IRIs or CURIEs.
+        exclude_modules: Modules (ontologies) whose entities should not be
+            listed.  A module can be given by its IRI, version IRI, base
+            IRI or name.
+
+    Excluded entities and modules are only left out of the reference
+    index.  They are still loaded, so that e.g. the About page can use
+    them (like names of contributors).
     """
 
-    def __init__(  # pylint: disable=too-many-arguments
+    def __init__(  # pylint: disable=too-many-arguments,too-many-branches
         self,
         ontologies: "Iterable[Ontology]",
         *,
@@ -1275,6 +1320,8 @@ class ReferenceDocumentation:
         recursive: bool = False,
         iri_regex: "Optional[str]" = None,
         title: str = "Reference Index",
+        exclude: "Optional[Iterable[str]]" = None,
+        exclude_modules: "Optional[Iterable[str]]" = None,
     ) -> None:
         if isinstance(ontologies, (Ontology, str, Path)):
             ontologies = [ontologies]
@@ -1285,6 +1332,7 @@ class ReferenceDocumentation:
         self.title = title
         self.iri_regex = iri_regex
         self.module_documentations = []
+        self.excluded_modules = []
 
         # Explicitly included ontologies
         included_ontologies = {}
@@ -1306,10 +1354,28 @@ class ReferenceDocumentation:
                     if o.base_iri not in included_ontologies:
                         included_ontologies[o.base_iri] = o
 
+        if not included_ontologies:
+            raise ValueError("No ontologies to document")
+        self._top_ontology = next(iter(included_ontologies.values()))
+
+        # Entities and modules to leave out of the reference index
+        self.exclude = {
+            _expand_curie(self._top_ontology, iri) for iri in exclude or ()
+        }
+        exclude_modules = {
+            _expand_curie(self._top_ontology, module)
+            for module in exclude_modules or ()
+        }
+
         # Module documentations
         for onto in included_ontologies.values():
+            if exclude_modules & _ontology_identifiers(onto):
+                self.excluded_modules.append(onto)
+                continue
             self.module_documentations.append(
-                ModuleDocumentation(onto, iri_regex=iri_regex)
+                ModuleDocumentation(
+                    onto, iri_regex=iri_regex, exclude=self.exclude
+                )
             )
 
     def get_header(self) -> str:
@@ -1378,8 +1444,11 @@ class ReferenceDocumentation:
         return None
 
     def top_ontology(self) -> Ontology:
-        """Return the top-level ontology."""
-        return self.module_documentations[0].ontology
+        """Return the top-level ontology.
+
+        This is the first ontology given, even if it is excluded from
+        the reference index."""
+        return self._top_ontology
 
     def write_refdoc(  # pylint: disable=too-many-arguments
         self,
@@ -1438,6 +1507,11 @@ class OntologyDocumentation:
             About page, as IRIs or CURIEs.  Default: :data:`ABOUT_ORDER`.
         about_exclude: Metadata properties to leave out of the About page,
             as IRIs or CURIEs.
+        exclude: Entities to leave out of the primary reference index, as
+            IRIs or CURIEs.  They are still used on the About page.
+        exclude_modules: Modules to leave out of the primary reference
+            index, given by IRI, version IRI, base IRI or name.  They are
+            still used on the About page.
 
     """
 
@@ -1455,6 +1529,8 @@ class OntologyDocumentation:
         about_title: str = "About",
         about_order: "Optional[Iterable[str]]" = None,
         about_exclude: "Optional[Iterable[str]]" = None,
+        exclude: "Optional[Iterable[str]]" = None,
+        exclude_modules: "Optional[Iterable[str]]" = None,
     ) -> None:
         self.reference_documentations = []
         self._reference_docnames = []
@@ -1468,6 +1544,8 @@ class OntologyDocumentation:
             title=title,
             subsections=subsections,
             module_summary=module_summary,
+            exclude=exclude,
+            exclude_modules=exclude_modules,
         )
         self.about_title = about_title
         self.about = (
@@ -1556,6 +1634,8 @@ class OntologyDocumentation:
         docfile: "Optional[str]" = None,
         subsections: str = "all",
         module_summary: bool = True,
+        exclude: "Optional[Iterable[str]]" = None,
+        exclude_modules: "Optional[Iterable[str]]" = None,
     ) -> ReferenceDocumentation:
         """Create and add a reference documentation section.
 
@@ -1570,6 +1650,9 @@ class OntologyDocumentation:
                 reference section. Defaults to ``"all"``.
             module_summary: Whether to show a short summary below the
                 header of each module.
+            exclude: Entities to leave out, as IRIs or CURIEs.
+            exclude_modules: Modules to leave out, given by IRI, version
+                IRI, base IRI or name.
 
         Returns:
             The newly created :class:`ReferenceDocumentation` instance.
@@ -1580,6 +1663,8 @@ class OntologyDocumentation:
             recursive=recursive,
             iri_regex=iri_regex,
             title=title,
+            exclude=exclude,
+            exclude_modules=exclude_modules,
         )
         self.add_reference_documentation(
             refdoc,
@@ -1794,8 +1879,8 @@ class OntologyDocumentation:
             git_base_url: Base host (or URL) for the git server.
         """
         # pylint: disable=redefined-builtin
-        md = self.reference_documentations[0].module_documentations[0]
-        meta = OntologyMetadataDocumentation(md.ontology)
+        top_onto = self.top_ontology()
+        meta = OntologyMetadataDocumentation(top_onto)
 
         iri = str(meta.node)
         authors = meta.get_names(DCTERMS.creator)
@@ -1826,11 +1911,11 @@ class OntologyDocumentation:
         else:
             github_url = (
                 "https://github.com/"
-                f"emmo-repo/domain-{md.ontology.name.lower()}"
+                f"emmo-repo/domain-{top_onto.name.lower()}"
             )
             widoco_url = (
                 "https://emmo-repo.github.io/"
-                f"domain-{md.ontology.name.lower()}/widoco/index-en.html"
+                f"domain-{top_onto.name.lower()}/widoco/index-en.html"
             )
         # pylint: disable=line-too-long
         content = f"""\
@@ -1842,7 +1927,7 @@ class OntologyDocumentation:
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-project = {md.ontology.name!r}
+project = {top_onto.name!r}
 copyright = {copyright!r}
 author = {author!r}
 release = {release!r}
@@ -1911,7 +1996,7 @@ html_theme_options = {{
     "footer_center": ["sphinx-version"],
 }}
 html_static_path = ["_static"]
-html_title = f"{md.ontology.name.capitalize()} Ontology"
+html_title = f"{top_onto.name.capitalize()} Ontology"
 html_css_files = ["custom.css"]
 html_js_files = ["toc-collapsible.js"]
 
