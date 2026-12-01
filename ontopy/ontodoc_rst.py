@@ -566,23 +566,64 @@ class OntologyMetadataDocumentation:
            IRIs of the entities in the ontology
 
         A warning is issued if both 1 and 2 are available and they differ.
+        The About page then also shows the mismatch as a warning box.
         """
-        uris = self._values(self.node, _VANN_NAMESPACE)
-        namespace_uri = str(uris[0]) if uris else None
-
-        prefixes = self._values(self.node, _VANN_PREFIX)
-        prefix = str(prefixes[0]) if prefixes else ""
-        bindings = getattr(self.ontology, "namespace_bindings", {}) or {}
-        prefix_ns = bindings.get(prefix)
-
-        if namespace_uri and prefix_ns and namespace_uri != prefix_ns:
+        mismatch = self.get_namespace_mismatch()
+        if mismatch:
+            namespace_uri, prefix, prefix_ns = mismatch
             warnings.warn(
                 f"Ontology {self.node}: vann:preferredNamespaceUri "
                 f"'{namespace_uri}' does not match the namespace "
                 f"'{prefix_ns}' declared for prefix '{prefix}:'. "
                 "Using vann:preferredNamespaceUri."
             )
+        namespace_uri, _, prefix_ns = self._namespace_candidates()
         return namespace_uri or prefix_ns or self.ontology.base_iri
+
+    def _namespace_candidates(self) -> "tuple":
+        """Return ``(namespace_uri, prefix, prefix_ns)``.
+
+        `namespace_uri` is the value of `vann:preferredNamespaceUri`,
+        `prefix` the preferred prefix (default "") and `prefix_ns` the
+        namespace declared for that prefix in the source file.  Values
+        that are not available are None.
+        """
+        uris = self._values(self.node, _VANN_NAMESPACE)
+        namespace_uri = str(uris[0]) if uris else None
+        prefixes = self._values(self.node, _VANN_PREFIX)
+        prefix = str(prefixes[0]) if prefixes else ""
+        bindings = getattr(self.ontology, "namespace_bindings", {}) or {}
+        return namespace_uri, prefix, bindings.get(prefix)
+
+    def get_namespace_mismatch(self) -> "Optional[tuple]":
+        """Return ``(namespace_uri, prefix, prefix_ns)`` if
+        `vann:preferredNamespaceUri` differs from the namespace declared
+        for the preferred prefix in the source file.  Otherwise None."""
+        namespace_uri, prefix, prefix_ns = self._namespace_candidates()
+        if namespace_uri and prefix_ns and namespace_uri != prefix_ns:
+            return namespace_uri, prefix, prefix_ns
+        return None
+
+    def _namespace_warning(self) -> "list[str]":
+        """Return RST lines with a warning admonition about a namespace
+        mismatch, or an empty list if there is none."""
+        mismatch = self.get_namespace_mismatch()
+        if not mismatch:
+            return []
+        namespace_uri, prefix, prefix_ns = mismatch
+        prefix_text = (
+            f"prefix ``{prefix}:``" if prefix else "default prefix ``:``"
+        )
+        return [
+            ".. warning:: **Namespace mismatch**",
+            "",
+            "   The ontology declares ``vann:preferredNamespaceUri`` as",
+            f"   ``{namespace_uri}``, but the {prefix_text} is declared as",
+            f"   ``{prefix_ns}``.",
+            "   The namespace shown on this page is taken from",
+            "   ``vann:preferredNamespaceUri``.",
+            "",
+        ]
 
     def get_doc(self, header: bool = True) -> str:
         """Return the About page as reStructuredText."""
@@ -591,6 +632,8 @@ class OntologyMetadataDocumentation:
         if header:
             title = _rst_escape(self.get_title())
             lines.extend(["=" * len(title), title, "=" * len(title), ""])
+
+        lines.extend(self._namespace_warning())
 
         # Facts derived from the ontology itself, rather than from triples
         lines.append(f":Ontology IRI: {_rst_link(str(self.node))}")

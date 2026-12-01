@@ -260,6 +260,22 @@ def test_about_namespace(tmp_path):
     ns, messages = namespace(onto)
     assert ns == "http://example.com/ns"
     assert any("does not match" in m for m in messages)
+    doc = OntologyMetadataDocumentation(onto).get_doc()
+    assert ".. warning:: **Namespace mismatch**" in doc
+    assert "``http://example.com/ns/``" in doc
+    assert "``ex:``" in doc
+    assert doc.index(".. warning::") < doc.index(":Ontology IRI:")
+
+    # No warning box when consistent
+    onto = _ns_onto(
+        tmp_path,
+        "consistent",
+        "@prefix ex: <http://example.com/ns/> .\n"
+        "<http://example.com/ns/onto> a owl:Ontology ;\n"
+        '    vann:preferredNamespacePrefix "ex" ;\n'
+        '    vann:preferredNamespaceUri "http://example.com/ns/" .',
+    )
+    assert ".. warning::" not in OntologyMetadataDocumentation(onto).get_doc()
 
 
 def test_about_order_and_exclude(tmp_path):
