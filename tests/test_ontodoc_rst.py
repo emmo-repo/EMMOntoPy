@@ -191,6 +191,77 @@ def test_about_metadata(tmp_path):
     assert "important" in summary
 
 
+def _ns_onto(tmp_path, name, header):
+    """Load a minimal Turtle ontology with the given prefixes and header."""
+    from ontopy import World
+
+    path = tmp_path / f"{name}.ttl"
+    path.write_text(
+        "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+        "@prefix vann: <http://purl.org/vocab/vann/> .\n"
+        f"{header}\n",
+        encoding="utf8",
+    )
+    return World().get_ontology(str(path)).load()
+
+
+def test_about_namespace(tmp_path):
+    """The namespace is taken from vann:preferredNamespaceUri, then from
+    the @prefix declaration, and finally from base_iri.  A mismatch between
+    vann:preferredNamespaceUri and @prefix gives a warning."""
+    import warnings
+
+    from ontopy.ontodoc_rst import OntologyMetadataDocumentation
+
+    def namespace(onto):
+        with warnings.catch_warnings(record=True) as recorded:
+            warnings.simplefilter("always")
+            md = OntologyMetadataDocumentation(onto)
+            ns = md.get_namespace()
+            doc = md.get_doc()
+        assert f":Namespace: {ns}" in doc
+        assert "Preferred namespace uri" not in doc
+        return ns, [str(w.message) for w in recorded]
+
+    # 3) Neither vann nor @prefix: fall back to base_iri
+    onto = _about_onto(tmp_path)
+    assert namespace(onto) == (onto.base_iri, [])
+
+    # 1) vann:preferredNamespaceUri, consistent with @prefix
+    onto = _ns_onto(
+        tmp_path,
+        "vann",
+        "@prefix ex: <http://example.com/ns/> .\n"
+        "<http://example.com/ns/onto> a owl:Ontology ;\n"
+        '    vann:preferredNamespacePrefix "ex" ;\n'
+        '    vann:preferredNamespaceUri "http://example.com/ns/" .',
+    )
+    assert onto.base_iri == "http://example.com/ns/onto#"
+    assert namespace(onto) == ("http://example.com/ns/", [])
+
+    # 2) Only @prefix (default prefix)
+    onto = _ns_onto(
+        tmp_path,
+        "prefix",
+        "@prefix : <http://example.com/ns/> .\n"
+        "<http://example.com/ns/onto> a owl:Ontology .",
+    )
+    assert namespace(onto) == ("http://example.com/ns/", [])
+
+    # Mismatch: vann wins, with a warning
+    onto = _ns_onto(
+        tmp_path,
+        "mismatch",
+        "@prefix ex: <http://example.com/ns/> .\n"
+        "<http://example.com/ns/onto> a owl:Ontology ;\n"
+        '    vann:preferredNamespacePrefix "ex" ;\n'
+        '    vann:preferredNamespaceUri "http://example.com/ns" .',
+    )
+    ns, messages = namespace(onto)
+    assert ns == "http://example.com/ns"
+    assert any("does not match" in m for m in messages)
+
+
 def test_about_order_and_exclude(tmp_path):
     """ABOUT order and exclude accept CURIEs."""
     from ontopy.ontodoc_rst import OntologyMetadataDocumentation

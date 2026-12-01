@@ -99,6 +99,8 @@ _SKOS = "http://www.w3.org/2004/02/skos/core#"
 _FOAF = "http://xmlns.com/foaf/0.1/"
 _SCHEMA = "https://schema.org/"
 _VANN = "http://purl.org/vocab/vann/"
+_VANN_NAMESPACE = _VANN + "preferredNamespaceUri"
+_VANN_PREFIX = _VANN + "preferredNamespacePrefix"
 _EMMO_ELUCIDATION = (
     "https://w3id.org/emmo#EMMO_967080e5_2f42_4eb2_a3a9_c58143e835f9"
 )
@@ -303,6 +305,7 @@ class OntologyMetadataDocumentation:
             return curie
         prefix, name = curie.split(":", 1)
         namespaces = {p: str(ns) for p, ns in self.graph.namespaces()}
+        namespaces.update(getattr(self.ontology, "namespace_bindings", {}))
         namespaces.setdefault("dcterms", _DCT)
         namespaces.setdefault("dc", _DC)
         namespaces.setdefault("vann", _VANN)
@@ -498,7 +501,12 @@ class OntologyMetadataDocumentation:
 
         `rdf:type` and the property used for the title are not included.
         """
-        skip = {str(rdflib.RDF.type), self._title_property()} | self.exclude
+        # The namespace is shown separately at the top of the page
+        skip = {
+            str(rdflib.RDF.type),
+            self._title_property(),
+            _VANN_NAMESPACE,
+        } | self.exclude
         predicates = {
             str(p) for p in self.graph.predicates(self.node, None)
         } - skip
@@ -545,6 +553,37 @@ class OntologyMetadataDocumentation:
                     )
         return lines
 
+    def get_namespace(self) -> str:
+        """Return the namespace of the ontology.
+
+        The namespace is determined from, in order of preference:
+
+        1. `vann:preferredNamespaceUri`
+        2. the `@prefix` declaration in the source file for the prefix
+           given by `vann:preferredNamespacePrefix` (or the default
+           prefix ``:`` if no preferred prefix is declared)
+        3. Owlready2's `base_iri`, which is only a guess based on the
+           IRIs of the entities in the ontology
+
+        A warning is issued if both 1 and 2 are available and they differ.
+        """
+        uris = self._values(self.node, _VANN_NAMESPACE)
+        namespace_uri = str(uris[0]) if uris else None
+
+        prefixes = self._values(self.node, _VANN_PREFIX)
+        prefix = str(prefixes[0]) if prefixes else ""
+        bindings = getattr(self.ontology, "namespace_bindings", {}) or {}
+        prefix_ns = bindings.get(prefix)
+
+        if namespace_uri and prefix_ns and namespace_uri != prefix_ns:
+            warnings.warn(
+                f"Ontology {self.node}: vann:preferredNamespaceUri "
+                f"'{namespace_uri}' does not match the namespace "
+                f"'{prefix_ns}' declared for prefix '{prefix}:'. "
+                "Using vann:preferredNamespaceUri."
+            )
+        return namespace_uri or prefix_ns or self.ontology.base_iri
+
     def get_doc(self, header: bool = True) -> str:
         """Return the About page as reStructuredText."""
         metadata = self.get_metadata()
@@ -555,7 +594,7 @@ class OntologyMetadataDocumentation:
 
         # Facts derived from the ontology itself, rather than from triples
         lines.append(f":Ontology IRI: {_rst_link(str(self.node))}")
-        lines.append(f":Namespace: {_rst_escape(self.ontology.base_iri)}")
+        lines.append(f":Namespace: {_rst_escape(self.get_namespace())}")
 
         in_section = False
         for pred, label, values in metadata:
