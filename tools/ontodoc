@@ -255,7 +255,6 @@ def main(argv: list = None):
         indexfile = docfile.with_name("index.rst")
         conffile = docfile.with_name("conf.py")
         od.write_refdoc(docfile=docfile)
-        od.write_about_doc(outdir=docfile.parent, overwrite=True)
         if not indexfile.exists():
             print(f"Generating index template: {indexfile}")
             od.write_index_template(indexfile=indexfile, docfile=docfile)

@@ -97,204 +97,50 @@ def test_ontodoc_slash_namespace_internal_links():
 ABOUT_TTL = """\
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
 @prefix ex: <http://example.com/meta#> .
 
 <http://example.com/aboutonto> rdf:type owl:Ontology ;
-    owl:versionIRI <http://example.com/aboutonto/1.2.0> ;
     owl:versionInfo "1.2.0" ;
-    owl:imports <http://example.com/imported/0.1> ;
     dcterms:title "About Test Ontology"@en ;
     dcterms:abstract "An *important* ontology_ for testing."@en ,
         "En ontologi for testing."@nb ;
-    dcterms:creator [ foaf:name "Ada Lovelace" ;
-                      foaf:mbox <mailto:ada@example.com> ] ;
-    dcterms:contributor ( "Alan Turing" "Grace Hopper" ) ;
+    dcterms:creator [ foaf:name "Ada Lovelace" ] ;
+    dcterms:contributor "Alan Turing", "Grace Hopper" ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
-    foaf:logo <https://example.com/logo.png> ;
     ex:fundingProgramme "Horizon Europe" .
-
-ex:fundingProgramme rdf:type owl:AnnotationProperty .
 """
-
-IMPORTED_TTL = """\
-@prefix owl: <http://www.w3.org/2002/07/owl#> .
-@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
-
-<http://example.com/imported> rdf:type owl:Ontology ;
-    owl:versionIRI <http://example.com/imported/0.1> ;
-    owl:versionInfo "0.1" ;
-    dcterms:title "Imported Ontology"@en .
-"""
-
-CATALOG_XML = """\
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<catalog prefer="public" xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
-    <uri name="http://example.com/imported/0.1" uri="imported.ttl"/>
-</catalog>
-"""
-
-
-def _about_onto(tmp_path):
-    """Return a loaded ontology with a rich ontology header."""
-    from ontopy import World
-
-    path = tmp_path / "aboutonto.ttl"
-    path.write_text(ABOUT_TTL, encoding="utf8")
-    (tmp_path / "imported.ttl").write_text(IMPORTED_TTL, encoding="utf8")
-    (tmp_path / "catalog-v001.xml").write_text(CATALOG_XML, encoding="utf8")
-    return World().get_ontology(str(path)).load()
 
 
 def test_about_metadata(tmp_path):
-    """All ontology-level metadata should be documented, in the
-    preferred order, with unknown properties last."""
+    """All ontology metadata is documented, in the preferred order, with
+    unknown properties last."""
+    from ontopy import World
     from ontopy.ontodoc_rst import OntologyMetadataDocumentation
 
-    onto = _about_onto(tmp_path)
+    path = tmp_path / "aboutonto.ttl"
+    path.write_text(ABOUT_TTL, encoding="utf8")
+    onto = World().get_ontology(str(path)).load()
     md = OntologyMetadataDocumentation(onto)
 
     assert md.get_title() == "About Test Ontology"
     preds = [pred for pred, _, _ in md.get_metadata()]
     dct = "http://purl.org/dc/terms/"
     assert preds.index(dct + "abstract") < preds.index(dct + "creator")
-    assert preds.index(dct + "creator") < preds.index(
-        "http://www.w3.org/2002/07/owl#imports"
-    )
-    # Unknown properties are not dropped, and come after the ordered ones
     assert preds[-1] == "http://example.com/meta#fundingProgramme"
-    # The title is used as heading, not repeated as a field
     assert dct + "title" not in preds
 
     doc = md.get_doc()
     assert "About Test Ontology\n===" in doc
+    assert ":Ontology IRI: `http://example.com/aboutonto" in doc
     # Preferred language is selected and RST special chars are escaped
     assert "An \\*important\\* ontology\\_ for testing." in doc
     assert "En ontologi" not in doc
-    # Blank-node creator rendered by name, RDF list expanded
-    assert "Ada Lovelace (Mbox: `mailto:ada@example.com" not in doc
-    assert "Ada Lovelace" in doc
-    assert "- Alan Turing" in doc and "- Grace Hopper" in doc
-    # Imported ontology is named by its title and version
-    assert "Imported Ontology (version 0.1)" in doc
-    # Logo rendered as an image
-    assert ".. |image-" in doc and "image:: https://example.com/logo.png" in doc
-    # Derived facts and unknown properties
-    assert ":Namespace: http://example.com/aboutonto" in doc
-    assert ":Funding programme: Horizon Europe" in doc
-
-    summary = md.get_summary()
-    assert ":Version: 1.2.0" in summary
-    assert "important" in summary
-
-
-def _ns_onto(tmp_path, name, header):
-    """Load a minimal Turtle ontology with the given prefixes and header."""
-    from ontopy import World
-
-    path = tmp_path / f"{name}.ttl"
-    path.write_text(
-        "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
-        "@prefix vann: <http://purl.org/vocab/vann/> .\n"
-        f"{header}\n",
-        encoding="utf8",
-    )
-    return World().get_ontology(str(path)).load()
-
-
-def test_about_namespace(tmp_path):
-    """The namespace is taken from vann:preferredNamespaceUri, then from
-    the @prefix declaration, and finally from base_iri.  A mismatch between
-    vann:preferredNamespaceUri and @prefix gives a warning."""
-    import warnings
-
-    from ontopy.ontodoc_rst import OntologyMetadataDocumentation
-
-    def namespace(onto):
-        with warnings.catch_warnings(record=True) as recorded:
-            warnings.simplefilter("always")
-            md = OntologyMetadataDocumentation(onto)
-            ns = md.get_namespace()
-            doc = md.get_doc()
-        assert f":Namespace: {ns}" in doc
-        assert "Preferred namespace uri" not in doc
-        return ns, [str(w.message) for w in recorded]
-
-    # 3) Neither vann nor @prefix: fall back to base_iri
-    onto = _about_onto(tmp_path)
-    assert namespace(onto) == (onto.base_iri, [])
-
-    # 1) vann:preferredNamespaceUri, consistent with @prefix
-    onto = _ns_onto(
-        tmp_path,
-        "vann",
-        "@prefix ex: <http://example.com/ns/> .\n"
-        "<http://example.com/ns/onto> a owl:Ontology ;\n"
-        '    vann:preferredNamespacePrefix "ex" ;\n'
-        '    vann:preferredNamespaceUri "http://example.com/ns/" .',
-    )
-    assert onto.base_iri == "http://example.com/ns/onto#"
-    assert namespace(onto) == ("http://example.com/ns/", [])
-
-    # 2) Only @prefix (default prefix)
-    onto = _ns_onto(
-        tmp_path,
-        "prefix",
-        "@prefix : <http://example.com/ns/> .\n"
-        "<http://example.com/ns/onto> a owl:Ontology .",
-    )
-    assert namespace(onto) == ("http://example.com/ns/", [])
-
-    # Mismatch: vann wins, with a warning
-    onto = _ns_onto(
-        tmp_path,
-        "mismatch",
-        "@prefix ex: <http://example.com/ns/> .\n"
-        "<http://example.com/ns/onto> a owl:Ontology ;\n"
-        '    vann:preferredNamespacePrefix "ex" ;\n'
-        '    vann:preferredNamespaceUri "http://example.com/ns" .',
-    )
-    ns, messages = namespace(onto)
-    assert ns == "http://example.com/ns"
-    assert any("does not match" in m for m in messages)
-    doc = OntologyMetadataDocumentation(onto).get_doc()
-    assert ".. warning:: **Namespace mismatch**" in doc
-    assert "``http://example.com/ns/``" in doc
-    assert "``ex:``" in doc
-    assert doc.index(".. warning::") < doc.index(":Ontology IRI:")
-
-    # No warning box when consistent
-    onto = _ns_onto(
-        tmp_path,
-        "consistent",
-        "@prefix ex: <http://example.com/ns/> .\n"
-        "<http://example.com/ns/onto> a owl:Ontology ;\n"
-        '    vann:preferredNamespacePrefix "ex" ;\n'
-        '    vann:preferredNamespaceUri "http://example.com/ns/" .',
-    )
-    assert ".. warning::" not in OntologyMetadataDocumentation(onto).get_doc()
-
-
-def test_about_order_and_exclude(tmp_path):
-    """ABOUT order and exclude accept CURIEs."""
-    from ontopy.ontodoc_rst import OntologyMetadataDocumentation
-
-    onto = _about_onto(tmp_path)
-    md = OntologyMetadataDocumentation(
-        onto,
-        order=["owl:imports", "dcterms:creator"],
-        exclude=["dcterms:abstract"],
-    )
-    preds = [pred for pred, _, _ in md.get_metadata()]
-    assert preds[:2] == [
-        "http://www.w3.org/2002/07/owl#imports",
-        "http://purl.org/dc/terms/creator",
-    ]
-    assert "http://purl.org/dc/terms/abstract" not in preds
-    assert md.get_names("dcterms:creator") == ["Ada Lovelace"]
+    # Blank-node creator rendered by name, several values as a list
+    assert ":Creator: Ada Lovelace" in doc
+    assert "   - Alan Turing" in doc and "   - Grace Hopper" in doc
+    assert ":FundingProgramme: Horizon Europe" in doc
 
 
 def test_about_page_in_ontology_documentation(tmp_path):
@@ -304,7 +150,7 @@ def test_about_page_in_ontology_documentation(tmp_path):
     from ontopy.testutils import ontodir
 
     onto = get_ontology(ontodir / "ani.ttl").load()
-    od = OntologyDocumentation(onto, recursive=True)
+    od = OntologyDocumentation(onto, recursive=True, about=True)
     od.write_reference_docs(outdir=tmp_path, overwrite=True)
     od.write_index_template(indexfile=tmp_path / "index.rst", overwrite=True)
     od.write_reference_indices_template(
@@ -320,136 +166,7 @@ def test_about_page_in_ontology_documentation(tmp_path):
     )
     assert "pathto('about')" in sidebar
 
-    # Modules get a summary below their header
-    refdoc = (tmp_path / "ani.rst").read_text(encoding="utf8")
-    assert ":IRI: `https://w3id.org/emmo/domain/mammal" in refdoc
-
-    # Without About page and module summaries
-    od = OntologyDocumentation(
-        onto, recursive=True, about=False, module_summary=False
-    )
-    assert od.about_docname is None
-    assert ":IRI:" not in od.get_refdoc()
+    # No About page by default
+    od = OntologyDocumentation(onto, recursive=True)
     od.write_index_template(indexfile=tmp_path / "index2.rst")
     assert "about" not in (tmp_path / "index2.rst").read_text(encoding="utf8")
-
-
-def test_module_links_to_about_page(tmp_path):
-    """The module documenting the About ontology links to the About page
-    instead of repeating its metadata."""
-    import owlready2
-
-    from ontopy.ontodoc_rst import OntologyDocumentation
-
-    onto = _about_onto(tmp_path)
-    with onto:
-
-        class Thing1(owlready2.Thing):  # pylint: disable=unused-variable
-            """A class to document."""
-
-    od = OntologyDocumentation(onto, imported=False)
-    assert "See :doc:`about` for the metadata" in od.get_refdoc()
-    assert "Ada Lovelace" in od.get_about_doc()
-
-
-EXCL_TOP_TTL = """\
-@prefix owl: <http://www.w3.org/2002/07/owl#> .
-@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
-@prefix ex: <http://example.com/excl/> .
-
-<http://example.com/excl/top> rdf:type owl:Ontology ;
-    owl:imports <http://example.com/excl/0.1/contributors> ;
-    dcterms:title "Exclude Test Ontology"@en ;
-    dcterms:creator ex:Ada .
-
-ex:KeptClass rdf:type owl:Class ;
-    skos:prefLabel "KeptClass"@en .
-
-ex:HiddenClass rdf:type owl:Class ;
-    skos:prefLabel "HiddenClass"@en .
-"""
-
-EXCL_CONTRIB_TTL = """\
-@prefix owl: <http://www.w3.org/2002/07/owl#> .
-@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
-@prefix foaf: <http://xmlns.com/foaf/0.1/> .
-@prefix ex: <http://example.com/excl/> .
-
-<http://example.com/excl/contributors> rdf:type owl:Ontology ;
-    owl:versionIRI <http://example.com/excl/0.1/contributors> .
-
-ex:Ada rdf:type owl:NamedIndividual , foaf:Person ;
-    foaf:name "Ada Lovelace" .
-"""
-
-EXCL_CATALOG_XML = """\
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<catalog prefer="public" xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
-    <uri name="http://example.com/excl/0.1/contributors"
-         uri="contributors.ttl"/>
-</catalog>
-"""
-
-
-def _excl_onto(tmp_path):
-    """Return a loaded ontology importing a contributors module."""
-    from ontopy import World
-
-    (tmp_path / "top.ttl").write_text(EXCL_TOP_TTL, encoding="utf8")
-    (tmp_path / "contributors.ttl").write_text(
-        EXCL_CONTRIB_TTL, encoding="utf8"
-    )
-    (tmp_path / "catalog-v001.xml").write_text(
-        EXCL_CATALOG_XML, encoding="utf8"
-    )
-    return World().get_ontology(str(tmp_path / "top.ttl")).load()
-
-
-def test_reference_exclude(tmp_path):
-    """Excluded entities and modules are left out of the reference index,
-    but are still used on the About page."""
-    from ontopy.ontodoc_rst import OntologyDocumentation
-
-    onto = _excl_onto(tmp_path)
-
-    # Without exclusion, everything is documented
-    od = OntologyDocumentation(onto, imported=True)
-    refdoc = od.get_refdoc()
-    assert "http://example.com/excl/Ada" in refdoc
-    assert "HiddenClass" in refdoc
-
-    # Modules can be given by IRI, version IRI or name. Entities by
-    # IRI or CURIE.
-    for module in (
-        "http://example.com/excl/contributors",
-        "http://example.com/excl/0.1/contributors",
-        "contributors",
-    ):
-        od = OntologyDocumentation(
-            onto,
-            imported=True,
-            exclude=["ex:HiddenClass"],
-            exclude_modules=[module],
-        )
-        refdoc = od.get_refdoc()
-        assert "KeptClass" in refdoc
-        assert "HiddenClass" not in refdoc, module
-        assert "http://example.com/excl/Ada" not in refdoc, module
-        refdocs = od.reference_documentations[0]
-        assert [o.name for o in refdocs.excluded_modules] == ["contributors"]
-
-        # The About page still uses the excluded contributor
-        about = od.get_about_doc()
-        assert "Ada Lovelace" in about
-
-    # Excluding the top module keeps it as top ontology for the About page
-    od = OntologyDocumentation(
-        onto, imported=True, exclude_modules=["http://example.com/excl/top"]
-    )
-    assert od.top_ontology() is onto
-    assert "KeptClass" not in od.get_refdoc()
-    assert "Exclude Test Ontology" in od.get_about_doc()

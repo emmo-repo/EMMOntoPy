@@ -35,30 +35,8 @@ REFERENCE_INDICES_COMMENT = """\
 # This regex is used to filter which IRIs are included in the primary reference index. Default is the ontology IRI.
 # REFERENCE_IRI_REGEX: https://example.com/myonto#
 #
-# Show IRI, version and abstract below each module header. Default is true.
-# REFERENCE_MODULE_SUMMARY: true
-#
-# Leave entities or whole modules out of the reference indices. They are
-# still loaded, and used on the About page (e.g. names of contributors).
-# Entities are given as IRIs or CURIEs. Modules are given by their IRI,
-# version IRI or name. These apply to all reference indices, unless a
-# REFERENCE_INDICES entry sets its own `exclude` or `exclude_modules`.
-# REFERENCE_EXCLUDE:
-#   - https://example.com/myonto/SomeEntity
-# REFERENCE_EXCLUDE_MODULES:
-#   - https://example.com/myonto/contributors
-#
-# Optional settings for the About page with the ontology metadata.
+# Add an About page with the metadata of the ontology. Default is true.
 # ABOUT_PAGE: true
-# ABOUT_TITLE: About
-# Preferred order of metadata properties (IRIs or CURIEs). Properties not
-# listed are shown after these, sorted alphabetically.
-# ABOUT_ORDER:
-#   - dcterms:abstract
-#   - dcterms:creator
-#   - owl:imports
-# ABOUT_EXCLUDE:
-#   - rdfs:comment
 #
 # Optional: additional reference indices for `ontokit docs`.
 # REFERENCE_INDICES:
@@ -70,9 +48,6 @@ REFERENCE_INDICES_COMMENT = """\
 #     imported: false
 #     recursive: false
 #     subsections: all
-#     module_summary: true
-#     # Overrides REFERENCE_EXCLUDE_MODULES for this index.
-#     exclude_modules: []
 #
 # The deprecated `ontology_file` singular key remains accepted temporarily.
 """

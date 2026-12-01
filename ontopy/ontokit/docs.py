@@ -17,48 +17,6 @@ from ontopy.ontokit.config import (
 )
 
 
-def _as_bool(value, key, default=None):
-    """Interpret a configuration value as a boolean.
-
-    Strings like "true"/"false" are accepted, since `ontokit setup` writes
-    boolean settings as strings.  A missing or empty value gives `default`.
-    """
-    if isinstance(value, bool):
-        return value
-    if default is not None and (
-        value is None or (isinstance(value, str) and not value.strip())
-    ):
-        return default
-    if isinstance(value, str) and value.strip().lower() in (
-        "true",
-        "yes",
-        "on",
-        "1",
-    ):
-        return True
-    if isinstance(value, str) and value.strip().lower() in (
-        "false",
-        "no",
-        "off",
-        "0",
-    ):
-        return False
-    raise ValueError(f"{key} in .ontokit_conf.yml must be true or false.")
-
-
-def _as_str_list(value, key):
-    """Validate that a configuration value is a list of strings."""
-    if value is None:
-        return None
-    if not isinstance(value, list) or any(
-        not isinstance(item, str) or not item.strip() for item in value
-    ):
-        raise ValueError(
-            f"{key} in .ontokit_conf.yml must be a list of IRIs or CURIEs."
-        )
-    return value
-
-
 def docs_arguments(subparsers):
     """Define arguments for the docs sub-command."""
     parser = subparsers.add_parser(
@@ -83,12 +41,8 @@ def docs_arguments(subparsers):
     parser.add_argument(
         "--imported",
         "-i",
-        action="store_true",
-        help=(
-            "Include imported ontologies in the reference index.  Default "
-            "is False.  REFERENCE_IMPORTED in .ontokit_conf.yml takes "
-            "precedence."
-        ),
+        action="store_false",
+        help=("Whether to include imported ontologies. Default is False."),
     )
 
     parser.add_argument(
@@ -184,30 +138,9 @@ def docs_subcommand(args):
     build_dir = config.get("BUILD_DIR", "build")
     reference_indices = config.get("REFERENCE_INDICES", [])
     primary_subsections = config.get("REFERENCE_SUBSECTIONS", "all")
-    primary_imported = _as_bool(
-        config.get("REFERENCE_IMPORTED"), "REFERENCE_IMPORTED", args.imported
-    )
-    primary_recursive = _as_bool(
-        config.get("REFERENCE_RECURSIVE"),
-        "REFERENCE_RECURSIVE",
-        args.recursive,
-    )
+    primary_imported = config.get("REFERENCE_IMPORTED", args.imported)
+    primary_recursive = config.get("REFERENCE_RECURSIVE", args.recursive)
     primary_iri_regex = config.get("REFERENCE_IRI_REGEX", args.iri_regex)
-    primary_module_summary = _as_bool(
-        config.get("REFERENCE_MODULE_SUMMARY"),
-        "REFERENCE_MODULE_SUMMARY",
-        True,
-    )
-    about_page = _as_bool(config.get("ABOUT_PAGE"), "ABOUT_PAGE", True)
-    about_title = str(config.get("ABOUT_TITLE") or "About")
-    about_order = _as_str_list(config.get("ABOUT_ORDER"), "ABOUT_ORDER")
-    about_exclude = _as_str_list(config.get("ABOUT_EXCLUDE"), "ABOUT_EXCLUDE")
-    reference_exclude = _as_str_list(
-        config.get("REFERENCE_EXCLUDE"), "REFERENCE_EXCLUDE"
-    )
-    reference_exclude_modules = _as_str_list(
-        config.get("REFERENCE_EXCLUDE_MODULES"), "REFERENCE_EXCLUDE_MODULES"
-    )
 
     docs_dir = root / args.docs_dir if args.docs_dir else None
     if docs_dir is None:
@@ -229,13 +162,7 @@ def docs_subcommand(args):
         recursive=primary_recursive,
         iri_regex=primary_iri_regex,
         subsections=primary_subsections,
-        module_summary=primary_module_summary,
-        about=about_page,
-        about_title=about_title,
-        about_order=about_order,
-        about_exclude=about_exclude,
-        exclude=reference_exclude,
-        exclude_modules=reference_exclude_modules,
+        about=config.get("ABOUT_PAGE", True),
     )
 
     # Optional additional reference indices provided by .ontokit_conf.yml
@@ -291,36 +218,12 @@ def docs_subcommand(args):
         ]
         od.add_reference(
             ref_ontologies,
-            imported=_as_bool(
-                ref.get("imported"),
-                "REFERENCE_INDICES 'imported'",
-                args.imported,
-            ),
-            recursive=_as_bool(
-                ref.get("recursive"), "REFERENCE_INDICES 'recursive'", False
-            ),
+            imported=ref.get("imported", args.imported),
+            recursive=ref.get("recursive", False),
             iri_regex=ref.get("iri_regex", args.iri_regex),
             title=ref.get("title", "Reference Index"),
             docfile=ref.get("docfile"),
             subsections=ref.get("subsections", "all"),
-            module_summary=_as_bool(
-                ref.get("module_summary"),
-                "REFERENCE_INDICES 'module_summary'",
-                True,
-            ),
-            exclude=(
-                _as_str_list(ref["exclude"], "REFERENCE_INDICES 'exclude'")
-                if "exclude" in ref
-                else reference_exclude
-            ),
-            exclude_modules=(
-                _as_str_list(
-                    ref["exclude_modules"],
-                    "REFERENCE_INDICES 'exclude_modules'",
-                )
-                if "exclude_modules" in ref
-                else reference_exclude_modules
-            ),
         )
 
     if not args.outfile:
