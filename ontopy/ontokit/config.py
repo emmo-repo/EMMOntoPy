@@ -35,8 +35,19 @@ REFERENCE_INDICES_COMMENT = """\
 # This regex is used to filter which IRIs are included in the primary reference index. Default is the ontology IRI.
 # REFERENCE_IRI_REGEX: https://example.com/myonto#
 #
-# Add an About page with the metadata of the ontology. Default is true.
+# Show IRI, version and abstract below each module header. Default is true.
+# REFERENCE_MODULE_SUMMARY: true
+#
+# Entities (IRIs/CURIEs) and modules (IRI, version IRI or name) to leave
+# out of the reference indices. See ontopy/ontokit/README.md.
+# REFERENCE_EXCLUDE: []
+# REFERENCE_EXCLUDE_MODULES: []
+#
+# About page with the ontology metadata. See ontopy/ontokit/README.md.
 # ABOUT_PAGE: true
+# ABOUT_TITLE: About
+# ABOUT_ORDER: [dcterms:abstract, dcterms:creator, owl:imports]
+# ABOUT_EXCLUDE: [rdfs:comment]
 #
 # Optional: additional reference indices for `ontokit docs`.
 # REFERENCE_INDICES:
@@ -48,6 +59,8 @@ REFERENCE_INDICES_COMMENT = """\
 #     imported: false
 #     recursive: false
 #     subsections: all
+#     module_summary: true
+#     exclude_modules: []  # Overrides REFERENCE_EXCLUDE_MODULES
 #
 # The deprecated `ontology_file` singular key remains accepted temporarily.
 """

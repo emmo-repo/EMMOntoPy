@@ -193,6 +193,10 @@ class Ontology(owlready2.Ontology):  # pylint: disable=too-many-public-methods
             that are recognised by the get_by_label() method. Defaults
             to `[skos:prefLabel, rdf:label, skos:altLabel]`.
         prefix: Prefix for this ontology. Defaults to None.
+        namespace_bindings: Dict mapping prefixes to namespaces, as
+            declared in the source file (e.g. with `@prefix` in Turtle).
+            Only available for formats parsed with rdflib during loading.
+            The default (empty) prefix is stored as "".
     """
 
     def __init__(self, *args, **kwargs):
@@ -200,6 +204,7 @@ class Ontology(owlready2.Ontology):  # pylint: disable=too-many-public-methods
         self.iri = None
         self.label_annotations = DEFAULT_LABEL_ANNOTATIONS[:]
         self.prefix = None
+        self.namespace_bindings = {}
 
     # Name of special unlabeled entities, like Thing, Nothing, etc...
     _special_labels = None
@@ -811,6 +816,10 @@ class Ontology(owlready2.Ontology):  # pylint: disable=too-many-public-methods
                     raise EMMOntoPyException(
                         "URL error", err, resolved_url
                     ) from err
+                self.namespace_bindings = {
+                    prefix: str(namespace)
+                    for prefix, namespace in graph.namespaces()
+                }
 
                 with tempfile.NamedTemporaryFile() as handle:
                     graph.serialize(destination=handle, format="xml")
