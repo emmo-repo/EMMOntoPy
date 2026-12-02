@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -1442,6 +1442,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ontopy.utils.as_bool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        as_bool()
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ontopy.utils.asstring" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2029,6 +2040,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ontopy.utils.as_bool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        as_bool()
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ontopy.utils.asstring" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2320,6 +2342,106 @@ is squashed and/or inferred.</p>
         <span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">onto</span><span class="o">.</span><span class="n">_has_obj_triple_spo</span><span class="p">(</span><span class="o">*</span><span class="n">triple</span><span class="p">):</span>
             <span class="n">onto</span><span class="o">.</span><span class="n">_add_obj_triple_spo</span><span class="p">(</span><span class="o">*</span><span class="n">triple</span><span class="p">)</span>
+</code></pre></div>
+        </details>
+    </div>
+
+  </div>
+
+
+
+  <div class="doc doc-object doc-function">
+
+
+
+<h2 id="ontopy.utils.as_bool" class="doc doc-heading">
+<code class="highlight language-python"><span class="n">as_bool</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'value'</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+
+<a href="#ontopy.utils.as_bool" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents ">
+
+      <p>Interpret <code>value</code> as a boolean.</p>
+<p>Booleans are returned as is.  Strings like "true"/"false", "yes"/"no",
+"on"/"off" and "1"/"0" are accepted (case insensitive), e.g. for
+configuration files where booleans may be written as strings.</p>
+
+<p><strong>Parameters:</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Type</th>
+      <th>Description</th>
+      <th>Default</th>
+    </tr>
+  </thead>
+  <tbody>
+      <tr>
+        <td><code>value</code></td>
+        <td></td>
+        <td><p>The value to interpret.</p></td>
+        <td><em>required</em></td>
+      </tr>
+      <tr>
+        <td><code>name</code></td>
+        <td><code>str</code></td>
+        <td><p>Name of the value, used in the error message.</p></td>
+        <td><code>&#39;value&#39;</code></td>
+      </tr>
+      <tr>
+        <td><code>default</code></td>
+        <td></td>
+        <td><p>Returned if <code>value</code> is None or an empty string.  If not
+given, such values raise a ValueError.</p></td>
+        <td><code>None</code></td>
+      </tr>
+  </tbody>
+</table>
+<p><strong>Exceptions:</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Type</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+      <tr>
+        <td><code>ValueError</code></td>
+        <td><p>If <code>value</code> cannot be interpreted as a boolean.</p></td>
+      </tr>
+  </tbody>
+</table>
+        <details class="quote">
+          <summary>Source code in <code>ontopy/utils.py</code></summary>
+          <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">as_bool</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"value"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Interpret `value` as a boolean.</span>
+
+<span class="sd">    Booleans are returned as is.  Strings like "true"/"false", "yes"/"no",</span>
+<span class="sd">    "on"/"off" and "1"/"0" are accepted (case insensitive), e.g. for</span>
+<span class="sd">    configuration files where booleans may be written as strings.</span>
+
+<span class="sd">    Arguments:</span>
+<span class="sd">        value: The value to interpret.</span>
+<span class="sd">        name: Name of the value, used in the error message.</span>
+<span class="sd">        default: Returned if `value` is None or an empty string.  If not</span>
+<span class="sd">            given, such values raise a ValueError.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: If `value` cannot be interpreted as a boolean.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">value</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span> <span class="ow">and</span> <span class="n">default</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">default</span>
+    <span class="k">if</span> <span class="n">text</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"true"</span><span class="p">,</span> <span class="s2">"yes"</span><span class="p">,</span> <span class="s2">"on"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="n">text</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"false"</span><span class="p">,</span> <span class="s2">"no"</span><span class="p">,</span> <span class="s2">"off"</span><span class="p">,</span> <span class="s2">"0"</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be true or false, got </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
 </code></pre></div>
         </details>
     </div>

@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -3491,7 +3491,13 @@ Ontology            (<span title="owlready2.namespace.Ontology">Ontology</span>)
     !!! label_annotations "List of label annotations, i.e. annotations"
         that are recognised by the get_by_label() method. Defaults
         to <code>[skos:prefLabel, rdf:label, skos:altLabel]</code>.
-    prefix: Prefix for this ontology. Defaults to None.</p>
+    prefix: Prefix for this ontology. Defaults to None.
+    !!! prefix_maps "Dict mapping prefixes to namespace IRIs (strings), as"
+        declared in the source file (e.g. with <code>@prefix</code> in Turtle).
+        Only available for formats parsed with rdflib during loading.
+        The default (empty) prefix is stored as "".  Not to be confused
+        with <code>prefix</code> (used for label lookup) or Owlready2 <code>Namespace</code>
+        objects.</p>
 
         <details class="quote">
           <summary>Source code in <code>ontopy/ontology.py</code></summary>
@@ -3506,6 +3512,12 @@ Ontology            (<span title="owlready2.namespace.Ontology">Ontology</span>)
 <span class="sd">            that are recognised by the get_by_label() method. Defaults</span>
 <span class="sd">            to `[skos:prefLabel, rdf:label, skos:altLabel]`.</span>
 <span class="sd">        prefix: Prefix for this ontology. Defaults to None.</span>
+<span class="sd">        prefix_maps: Dict mapping prefixes to namespace IRIs (strings), as</span>
+<span class="sd">            declared in the source file (e.g. with `@prefix` in Turtle).</span>
+<span class="sd">            Only available for formats parsed with rdflib during loading.</span>
+<span class="sd">            The default (empty) prefix is stored as "".  Not to be confused</span>
+<span class="sd">            with `prefix` (used for label lookup) or Owlready2 `Namespace`</span>
+<span class="sd">            objects.</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
@@ -3513,6 +3525,7 @@ Ontology            (<span title="owlready2.namespace.Ontology">Ontology</span>)
         <span class="bp">self</span><span class="o">.</span><span class="n">iri</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">label_annotations</span> <span class="o">=</span> <span class="n">DEFAULT_LABEL_ANNOTATIONS</span><span class="p">[:]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">prefix</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">prefix_maps</span> <span class="o">=</span> <span class="p">{}</span>
 
     <span class="c1"># Name of special unlabeled entities, like Thing, Nothing, etc...</span>
     <span class="n">_special_labels</span> <span class="o">=</span> <span class="kc">None</span>
@@ -4117,13 +4130,20 @@ Ontology            (<span title="owlready2.namespace.Ontology">Ontology</span>)
             <span class="n">fmt</span> <span class="o">=</span> <span class="nb">format</span> <span class="k">if</span> <span class="nb">format</span> <span class="k">else</span> <span class="n">guess_format</span><span class="p">(</span><span class="n">resolved_url</span><span class="p">,</span> <span class="n">fmap</span><span class="o">=</span><span class="n">FMAP</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">fmt</span> <span class="ow">and</span> <span class="n">fmt</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">OWLREADY2_FORMATS</span><span class="p">:</span>
                 <span class="c1"># Convert filename to rdfxml before passing it to owlready2</span>
-                <span class="n">graph</span> <span class="o">=</span> <span class="n">rdflib</span><span class="o">.</span><span class="n">Graph</span><span class="p">()</span>
+                <span class="c1"># Don't bind rdflib's default prefixes, which would be</span>
+                <span class="c1"># mixed into `prefix_maps` and could rename the prefixes</span>
+                <span class="c1"># declared in the file</span>
+                <span class="n">graph</span> <span class="o">=</span> <span class="n">rdflib</span><span class="o">.</span><span class="n">Graph</span><span class="p">(</span><span class="n">bind_namespaces</span><span class="o">=</span><span class="s2">"none"</span><span class="p">)</span>
                 <span class="k">try</span><span class="p">:</span>
                     <span class="n">graph</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">resolved_url</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="n">fmt</span><span class="p">)</span>
                 <span class="k">except</span> <span class="n">URLError</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
                     <span class="k">raise</span> <span class="n">EMMOntoPyException</span><span class="p">(</span>
                         <span class="s2">"URL error"</span><span class="p">,</span> <span class="n">err</span><span class="p">,</span> <span class="n">resolved_url</span>
                     <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">err</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">prefix_maps</span> <span class="o">=</span> <span class="p">{</span>
+                    <span class="n">prefix</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">namespace</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">namespace</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">namespaces</span><span class="p">()</span>
+                <span class="p">}</span>
 
                 <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">NamedTemporaryFile</span><span class="p">()</span> <span class="k">as</span> <span class="n">handle</span><span class="p">:</span>
                     <span class="n">graph</span><span class="o">.</span><span class="n">serialize</span><span class="p">(</span><span class="n">destination</span><span class="o">=</span><span class="n">handle</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"xml"</span><span class="p">)</span>

@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../../images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -1921,8 +1921,12 @@
     <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
         <span class="s2">"--imported"</span><span class="p">,</span>
         <span class="s2">"-i"</span><span class="p">,</span>
-        <span class="n">action</span><span class="o">=</span><span class="s2">"store_false"</span><span class="p">,</span>
-        <span class="n">help</span><span class="o">=</span><span class="p">(</span><span class="s2">"Whether to include imported ontologies. Default is False."</span><span class="p">),</span>
+        <span class="n">action</span><span class="o">=</span><span class="s2">"store_true"</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"Include imported ontologies in the reference index.  Default "</span>
+            <span class="s2">"is False.  REFERENCE_IMPORTED in .ontokit_conf.yml takes "</span>
+            <span class="s2">"precedence."</span>
+        <span class="p">),</span>
     <span class="p">)</span>
 
     <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
@@ -2039,9 +2043,30 @@
     <span class="n">build_dir</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"BUILD_DIR"</span><span class="p">,</span> <span class="s2">"build"</span><span class="p">)</span>
     <span class="n">reference_indices</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"REFERENCE_INDICES"</span><span class="p">,</span> <span class="p">[])</span>
     <span class="n">primary_subsections</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"REFERENCE_SUBSECTIONS"</span><span class="p">,</span> <span class="s2">"all"</span><span class="p">)</span>
-    <span class="n">primary_imported</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"REFERENCE_IMPORTED"</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">imported</span><span class="p">)</span>
-    <span class="n">primary_recursive</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"REFERENCE_RECURSIVE"</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">recursive</span><span class="p">)</span>
+    <span class="n">primary_imported</span> <span class="o">=</span> <span class="n">as_bool</span><span class="p">(</span>
+        <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"REFERENCE_IMPORTED"</span><span class="p">),</span> <span class="s2">"REFERENCE_IMPORTED"</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">imported</span>
+    <span class="p">)</span>
+    <span class="n">primary_recursive</span> <span class="o">=</span> <span class="n">as_bool</span><span class="p">(</span>
+        <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"REFERENCE_RECURSIVE"</span><span class="p">),</span>
+        <span class="s2">"REFERENCE_RECURSIVE"</span><span class="p">,</span>
+        <span class="n">args</span><span class="o">.</span><span class="n">recursive</span><span class="p">,</span>
+    <span class="p">)</span>
     <span class="n">primary_iri_regex</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"REFERENCE_IRI_REGEX"</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">iri_regex</span><span class="p">)</span>
+    <span class="n">primary_module_summary</span> <span class="o">=</span> <span class="n">as_bool</span><span class="p">(</span>
+        <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"REFERENCE_MODULE_SUMMARY"</span><span class="p">),</span>
+        <span class="s2">"REFERENCE_MODULE_SUMMARY"</span><span class="p">,</span>
+        <span class="kc">True</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">about_page</span> <span class="o">=</span> <span class="n">as_bool</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ABOUT_PAGE"</span><span class="p">),</span> <span class="s2">"ABOUT_PAGE"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+    <span class="n">about_title</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ABOUT_TITLE"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"About"</span><span class="p">)</span>
+    <span class="n">about_order</span> <span class="o">=</span> <span class="n">_as_str_list</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ABOUT_ORDER"</span><span class="p">),</span> <span class="s2">"ABOUT_ORDER"</span><span class="p">)</span>
+    <span class="n">about_exclude</span> <span class="o">=</span> <span class="n">_as_str_list</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ABOUT_EXCLUDE"</span><span class="p">),</span> <span class="s2">"ABOUT_EXCLUDE"</span><span class="p">)</span>
+    <span class="n">reference_exclude</span> <span class="o">=</span> <span class="n">_as_str_list</span><span class="p">(</span>
+        <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"REFERENCE_EXCLUDE"</span><span class="p">),</span> <span class="s2">"REFERENCE_EXCLUDE"</span>
+    <span class="p">)</span>
+    <span class="n">reference_exclude_modules</span> <span class="o">=</span> <span class="n">_as_str_list</span><span class="p">(</span>
+        <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"REFERENCE_EXCLUDE_MODULES"</span><span class="p">),</span> <span class="s2">"REFERENCE_EXCLUDE_MODULES"</span>
+    <span class="p">)</span>
 
     <span class="n">docs_dir</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="n">args</span><span class="o">.</span><span class="n">docs_dir</span> <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">docs_dir</span> <span class="k">else</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">docs_dir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -2063,6 +2088,13 @@
         <span class="n">recursive</span><span class="o">=</span><span class="n">primary_recursive</span><span class="p">,</span>
         <span class="n">iri_regex</span><span class="o">=</span><span class="n">primary_iri_regex</span><span class="p">,</span>
         <span class="n">subsections</span><span class="o">=</span><span class="n">primary_subsections</span><span class="p">,</span>
+        <span class="n">module_summary</span><span class="o">=</span><span class="n">primary_module_summary</span><span class="p">,</span>
+        <span class="n">about</span><span class="o">=</span><span class="n">about_page</span><span class="p">,</span>
+        <span class="n">about_title</span><span class="o">=</span><span class="n">about_title</span><span class="p">,</span>
+        <span class="n">about_order</span><span class="o">=</span><span class="n">about_order</span><span class="p">,</span>
+        <span class="n">about_exclude</span><span class="o">=</span><span class="n">about_exclude</span><span class="p">,</span>
+        <span class="n">exclude</span><span class="o">=</span><span class="n">reference_exclude</span><span class="p">,</span>
+        <span class="n">exclude_modules</span><span class="o">=</span><span class="n">reference_exclude_modules</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="c1"># Optional additional reference indices provided by .ontokit_conf.yml</span>
@@ -2118,12 +2150,36 @@
         <span class="p">]</span>
         <span class="n">od</span><span class="o">.</span><span class="n">add_reference</span><span class="p">(</span>
             <span class="n">ref_ontologies</span><span class="p">,</span>
-            <span class="n">imported</span><span class="o">=</span><span class="n">ref</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"imported"</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">imported</span><span class="p">),</span>
-            <span class="n">recursive</span><span class="o">=</span><span class="n">ref</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"recursive"</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span>
+            <span class="n">imported</span><span class="o">=</span><span class="n">as_bool</span><span class="p">(</span>
+                <span class="n">ref</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"imported"</span><span class="p">),</span>
+                <span class="s2">"REFERENCE_INDICES 'imported'"</span><span class="p">,</span>
+                <span class="n">args</span><span class="o">.</span><span class="n">imported</span><span class="p">,</span>
+            <span class="p">),</span>
+            <span class="n">recursive</span><span class="o">=</span><span class="n">as_bool</span><span class="p">(</span>
+                <span class="n">ref</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"recursive"</span><span class="p">),</span> <span class="s2">"REFERENCE_INDICES 'recursive'"</span><span class="p">,</span> <span class="kc">False</span>
+            <span class="p">),</span>
             <span class="n">iri_regex</span><span class="o">=</span><span class="n">ref</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"iri_regex"</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">iri_regex</span><span class="p">),</span>
             <span class="n">title</span><span class="o">=</span><span class="n">ref</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">"Reference Index"</span><span class="p">),</span>
             <span class="n">docfile</span><span class="o">=</span><span class="n">ref</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"docfile"</span><span class="p">),</span>
             <span class="n">subsections</span><span class="o">=</span><span class="n">ref</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"subsections"</span><span class="p">,</span> <span class="s2">"all"</span><span class="p">),</span>
+            <span class="n">module_summary</span><span class="o">=</span><span class="n">as_bool</span><span class="p">(</span>
+                <span class="n">ref</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"module_summary"</span><span class="p">),</span>
+                <span class="s2">"REFERENCE_INDICES 'module_summary'"</span><span class="p">,</span>
+                <span class="kc">True</span><span class="p">,</span>
+            <span class="p">),</span>
+            <span class="n">exclude</span><span class="o">=</span><span class="p">(</span>
+                <span class="n">_as_str_list</span><span class="p">(</span><span class="n">ref</span><span class="p">[</span><span class="s2">"exclude"</span><span class="p">],</span> <span class="s2">"REFERENCE_INDICES 'exclude'"</span><span class="p">)</span>
+                <span class="k">if</span> <span class="s2">"exclude"</span> <span class="ow">in</span> <span class="n">ref</span>
+                <span class="k">else</span> <span class="n">reference_exclude</span>
+            <span class="p">),</span>
+            <span class="n">exclude_modules</span><span class="o">=</span><span class="p">(</span>
+                <span class="n">_as_str_list</span><span class="p">(</span>
+                    <span class="n">ref</span><span class="p">[</span><span class="s2">"exclude_modules"</span><span class="p">],</span>
+                    <span class="s2">"REFERENCE_INDICES 'exclude_modules'"</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="s2">"exclude_modules"</span> <span class="ow">in</span> <span class="n">ref</span>
+                <span class="k">else</span> <span class="n">reference_exclude_modules</span>
+            <span class="p">),</span>
         <span class="p">)</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">args</span><span class="o">.</span><span class="n">outfile</span><span class="p">:</span>
