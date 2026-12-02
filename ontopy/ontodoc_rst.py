@@ -234,7 +234,7 @@ def _expand_curie(ontology: "Ontology", curie: str) -> str:
     namespaces.update(
         (p, str(ns)) for p, ns in ontology.world.as_rdflib_graph().namespaces()
     )
-    namespaces.update(getattr(ontology, "namespace_bindings", {}) or {})
+    namespaces.update(getattr(ontology, "prefix_maps", {}) or {})
     if ontology.prefix:
         namespaces.setdefault(ontology.prefix, ontology.base_iri)
     if prefix in namespaces:
@@ -453,7 +453,7 @@ class OntologyMetadataDocumentation:
         that are not available are None."""
         namespace_uri = self._name(self.node, [_VANN_NAMESPACE])
         prefix = self._name(self.node, [_VANN_PREFIX]) or ""
-        bindings = getattr(self.ontology, "namespace_bindings", {}) or {}
+        bindings = getattr(self.ontology, "prefix_maps", {}) or {}
         return namespace_uri, prefix, bindings.get(prefix)
 
     def get_namespace(self) -> str:

@@ -52,3 +52,26 @@ def test_load() -> None:
         "datamodel-ontology/master/datamodel.ttl"
     ).load()
     assert onto.DataModel
+
+
+def test_prefix_maps(tmp_path: "Path") -> None:
+    """`prefix_maps` holds exactly the prefixes declared in the source
+    file, without rdflib's default prefixes, and without renaming a declared
+    prefix that collides with an rdflib default (`schema:`)."""
+    from ontopy import World
+
+    path = tmp_path / "prefixes.ttl"
+    path.write_text(
+        "@prefix : <http://example.com/onto#> .\n"
+        "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+        "@prefix schema: <http://schema.org/> .\n"
+        "<http://example.com/onto> a owl:Ontology ;\n"
+        '    schema:name "Prefix test" .\n',
+        encoding="utf8",
+    )
+    onto = World().get_ontology(str(path)).load()
+    assert onto.prefix_maps == {
+        "": "http://example.com/onto#",
+        "owl": "http://www.w3.org/2002/07/owl#",
+        "schema": "http://schema.org/",
+    }

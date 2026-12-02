@@ -193,10 +193,12 @@ class Ontology(owlready2.Ontology):  # pylint: disable=too-many-public-methods
             that are recognised by the get_by_label() method. Defaults
             to `[skos:prefLabel, rdf:label, skos:altLabel]`.
         prefix: Prefix for this ontology. Defaults to None.
-        namespace_bindings: Dict mapping prefixes to namespaces, as
+        prefix_maps: Dict mapping prefixes to namespace IRIs (strings), as
             declared in the source file (e.g. with `@prefix` in Turtle).
             Only available for formats parsed with rdflib during loading.
-            The default (empty) prefix is stored as "".
+            The default (empty) prefix is stored as "".  Not to be confused
+            with `prefix` (used for label lookup) or Owlready2 `Namespace`
+            objects.
     """
 
     def __init__(self, *args, **kwargs):
@@ -204,7 +206,7 @@ class Ontology(owlready2.Ontology):  # pylint: disable=too-many-public-methods
         self.iri = None
         self.label_annotations = DEFAULT_LABEL_ANNOTATIONS[:]
         self.prefix = None
-        self.namespace_bindings = {}
+        self.prefix_maps = {}
 
     # Name of special unlabeled entities, like Thing, Nothing, etc...
     _special_labels = None
@@ -809,14 +811,17 @@ class Ontology(owlready2.Ontology):  # pylint: disable=too-many-public-methods
             fmt = format if format else guess_format(resolved_url, fmap=FMAP)
             if fmt and fmt not in OWLREADY2_FORMATS:
                 # Convert filename to rdfxml before passing it to owlready2
-                graph = rdflib.Graph()
+                # Don't bind rdflib's default prefixes, which would be
+                # mixed into `prefix_maps` and could rename the prefixes
+                # declared in the file
+                graph = rdflib.Graph(bind_namespaces="none")
                 try:
                     graph.parse(resolved_url, format=fmt)
                 except URLError as err:
                     raise EMMOntoPyException(
                         "URL error", err, resolved_url
                     ) from err
-                self.namespace_bindings = {
+                self.prefix_maps = {
                     prefix: str(namespace)
                     for prefix, namespace in graph.namespaces()
                 }
