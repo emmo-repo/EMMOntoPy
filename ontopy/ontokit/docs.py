@@ -10,29 +10,12 @@ from sphinx.cmd.build import main as sphinx_main
 
 from ontopy.ontodoc_rst import OntologyDocumentation
 from ontopy.ontology import get_ontology
+from ontopy.utils import as_bool
 from ontopy.ontokit.config import (
     get_config_path,
     load_config,
     missing_required_variables,
 )
-
-
-def _as_bool(value, key, default=None):
-    """Interpret a configuration value as a boolean.
-
-    Strings like "true"/"false" are accepted, since `ontokit setup` writes
-    boolean settings as strings.  A missing or empty value gives `default`.
-    """
-    if isinstance(value, bool):
-        return value
-    text = str(value).strip().lower() if value is not None else ""
-    if not text and default is not None:
-        return default
-    if text in ("true", "yes", "on", "1"):
-        return True
-    if text in ("false", "no", "off", "0"):
-        return False
-    raise ValueError(f"{key} in .ontokit_conf.yml must be true or false.")
 
 
 def _as_str_list(value, key):
@@ -173,21 +156,21 @@ def docs_subcommand(args):
     build_dir = config.get("BUILD_DIR", "build")
     reference_indices = config.get("REFERENCE_INDICES", [])
     primary_subsections = config.get("REFERENCE_SUBSECTIONS", "all")
-    primary_imported = _as_bool(
+    primary_imported = as_bool(
         config.get("REFERENCE_IMPORTED"), "REFERENCE_IMPORTED", args.imported
     )
-    primary_recursive = _as_bool(
+    primary_recursive = as_bool(
         config.get("REFERENCE_RECURSIVE"),
         "REFERENCE_RECURSIVE",
         args.recursive,
     )
     primary_iri_regex = config.get("REFERENCE_IRI_REGEX", args.iri_regex)
-    primary_module_summary = _as_bool(
+    primary_module_summary = as_bool(
         config.get("REFERENCE_MODULE_SUMMARY"),
         "REFERENCE_MODULE_SUMMARY",
         True,
     )
-    about_page = _as_bool(config.get("ABOUT_PAGE"), "ABOUT_PAGE", True)
+    about_page = as_bool(config.get("ABOUT_PAGE"), "ABOUT_PAGE", True)
     about_title = str(config.get("ABOUT_TITLE") or "About")
     about_order = _as_str_list(config.get("ABOUT_ORDER"), "ABOUT_ORDER")
     about_exclude = _as_str_list(config.get("ABOUT_EXCLUDE"), "ABOUT_EXCLUDE")
@@ -280,19 +263,19 @@ def docs_subcommand(args):
         ]
         od.add_reference(
             ref_ontologies,
-            imported=_as_bool(
+            imported=as_bool(
                 ref.get("imported"),
                 "REFERENCE_INDICES 'imported'",
                 args.imported,
             ),
-            recursive=_as_bool(
+            recursive=as_bool(
                 ref.get("recursive"), "REFERENCE_INDICES 'recursive'", False
             ),
             iri_regex=ref.get("iri_regex", args.iri_regex),
             title=ref.get("title", "Reference Index"),
             docfile=ref.get("docfile"),
             subsections=ref.get("subsections", "all"),
-            module_summary=_as_bool(
+            module_summary=as_bool(
                 ref.get("module_summary"),
                 "REFERENCE_INDICES 'module_summary'",
                 True,

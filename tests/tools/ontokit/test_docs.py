@@ -261,18 +261,19 @@ def test_docs_subcommand_refreshes_generated_inputs(tmp_path, monkeypatch):
 
 def test_config_value_helpers():
     """Boolean and list config values are validated."""
-    from ontopy.ontokit.docs import _as_bool, _as_str_list
+    from ontopy.ontokit.docs import _as_str_list
+    from ontopy.utils import as_bool
 
-    assert _as_bool(True, "X") is True
-    assert _as_bool("false", "X") is False
-    assert _as_bool("Yes", "X") is True
+    assert as_bool(True, "X") is True
+    assert as_bool("false", "X") is False
+    assert as_bool("Yes", "X") is True
     with pytest.raises(ValueError, match="ABOUT_PAGE"):
-        _as_bool("maybe", "ABOUT_PAGE")
+        as_bool("maybe", "ABOUT_PAGE")
     # Missing or empty values give the default
-    assert _as_bool(None, "X", True) is True
-    assert _as_bool("", "X", False) is False
+    assert as_bool(None, "X", True) is True
+    assert as_bool("", "X", False) is False
     # `ontokit setup` writes booleans as strings; "false" must be False
-    assert _as_bool("false", "REFERENCE_IMPORTED", True) is False
+    assert as_bool("false", "REFERENCE_IMPORTED", True) is False
 
     assert _as_str_list(None, "X") is None
     assert _as_str_list(["dcterms:abstract"], "X") == ["dcterms:abstract"]
