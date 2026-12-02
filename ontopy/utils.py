@@ -312,6 +312,34 @@ def camelsplit(string):
     return "".join(result)
 
 
+def as_bool(value, name: str = "value", default=None) -> bool:
+    """Interpret `value` as a boolean.
+
+    Booleans are returned as is.  Strings like "true"/"false", "yes"/"no",
+    "on"/"off" and "1"/"0" are accepted (case insensitive), e.g. for
+    configuration files where booleans may be written as strings.
+
+    Arguments:
+        value: The value to interpret.
+        name: Name of the value, used in the error message.
+        default: Returned if `value` is None or an empty string.  If not
+            given, such values raise a ValueError.
+
+    Raises:
+        ValueError: If `value` cannot be interpreted as a boolean.
+    """
+    if isinstance(value, bool):
+        return value
+    text = str(value).strip().lower() if value is not None else ""
+    if not text and default is not None:
+        return default
+    if text in ("true", "yes", "on", "1"):
+        return True
+    if text in ("false", "no", "off", "0"):
+        return False
+    raise ValueError(f"{name} must be true or false, got {value!r}.")
+
+
 def read_catalog(  # pylint: disable=too-many-locals,too-many-statements,too-many-arguments
     uri,
     *,
