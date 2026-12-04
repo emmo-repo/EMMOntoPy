@@ -873,6 +873,7 @@ class ModuleDocumentation:
                 value: Value to show in the table.
                 iri: IRI to link to, if value does not have attribute .iri.
             """
+            print(key, value)
             if not isinstance(value, list):
                 values = [value]
             else:
@@ -881,6 +882,7 @@ class ModuleDocumentation:
             strval = ""
             count = 0
             for val in values:
+                print(val)
                 if count > 0 and not key == "Restrictions":
                     strval += ", "
                 count += 1
@@ -938,6 +940,7 @@ class ModuleDocumentation:
                     ]
                 )
             for entity in sorted(maps[subsection], key=get_label):
+                print(entity)
                 if hasattr(entity, "deprecated") and entity.deprecated.first():
                     continue
                 label = get_label(entity)
