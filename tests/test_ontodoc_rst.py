@@ -454,3 +454,48 @@ def test_reference_exclude(tmp_path):
     assert od.top_ontology() is onto
     assert "KeptClass" not in od.get_refdoc()
     assert "Exclude Test Ontology" in od.get_about_doc()
+
+
+def test_reference_module_order(tmp_path):
+    """The order of the modules in the reference index can be set."""
+    from ontopy.ontodoc_rst import OntologyDocumentation
+
+    onto = _excl_onto(tmp_path)
+
+    def module_names(od):
+        return [
+            md.ontology.name
+            for md in od.reference_documentations[0].module_documentations
+        ]
+
+    # Default order: top ontology first
+    od = OntologyDocumentation(onto, imported=True)
+    assert module_names(od) == ["top", "contributors"]
+    refdoc = od.get_refdoc()
+    assert refdoc.index("KeptClass") < refdoc.index("excl/Ada")
+
+    # Modules can be given by IRI, version IRI or name
+    for module in (
+        "http://example.com/excl/contributors",
+        "http://example.com/excl/0.1/contributors",
+        "contributors",
+    ):
+        od = OntologyDocumentation(onto, imported=True, module_order=[module])
+        assert module_names(od) == ["contributors", "top"], module
+        refdoc = od.get_refdoc()
+        assert refdoc.index("excl/Ada") < refdoc.index("KeptClass")
+
+    # Ordering combined with exclusion
+    od = OntologyDocumentation(
+        onto,
+        imported=True,
+        module_order=["contributors", "top"],
+        exclude_modules=["contributors"],
+    )
+    assert module_names(od) == ["top"]
+
+    # Unknown modules are ignored
+    od = OntologyDocumentation(
+        onto, imported=True, module_order=["nonexisting", "contributors"]
+    )
+    assert module_names(od) == ["contributors", "top"]

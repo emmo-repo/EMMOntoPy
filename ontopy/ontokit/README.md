@@ -153,6 +153,24 @@ Notes on running `ontokit docs`:
   ontology where all modules are merged.  Use `REFERENCE_EXCLUDE` for
   that case.
 
+* The order of the modules in the reference indices can be set with
+  `REFERENCE_MODULE_ORDER`.  Modules are given by their IRI, version IRI
+  or name.  The listed modules come first, in the given order, followed
+  by the remaining modules in their default order.  Combine it with
+  `REFERENCE_EXCLUDE_MODULES` to leave modules out:
+
+  ```yaml
+  REFERENCE_MODULE_ORDER:
+    - https://example.com/myonto/core
+    - https://example.com/myonto/units
+  REFERENCE_EXCLUDE_MODULES:
+    - https://example.com/myonto/contributors
+  ```
+
+  A `REFERENCE_INDICES` entry can override it with its own
+  `module_order` list.  As for excluding, ordering only applies when the
+  modules are documented separately (with `imported`/`--imported`).
+
 * It is also possible to add multiple additional reference indices in
   `.ontokit_conf.yml` with `REFERENCE_INDICES`:
 
@@ -170,6 +188,7 @@ Notes on running `ontokit docs`:
       module_summary: true
       exclude: []            # Optional, overrides REFERENCE_EXCLUDE
       exclude_modules: []    # Optional, overrides REFERENCE_EXCLUDE_MODULES
+      module_order: []       # Optional, overrides REFERENCE_MODULE_ORDER
   ```
 
   Each entry's `ontology_files` list defines the ontology files included in
