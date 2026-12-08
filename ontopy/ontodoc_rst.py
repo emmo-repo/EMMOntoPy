@@ -1165,6 +1165,10 @@ class ReferenceDocumentation:
         exclude_modules: Modules (ontologies) whose entities should not be
             listed.  A module can be given by its IRI, version IRI, base
             IRI or name.
+        module_order: Preferred order of the modules in the reference
+            index, given by IRI, version IRI, base IRI or name.  Listed
+            modules come first in the given order, followed by the
+            remaining modules in their default order.
 
     Excluded entities and modules are only left out of the reference
     index.  They are still loaded, so that e.g. the About page can use
@@ -1181,6 +1185,7 @@ class ReferenceDocumentation:
         title: str = "Reference Index",
         exclude: "Optional[Iterable[str]]" = None,
         exclude_modules: "Optional[Iterable[str]]" = None,
+        module_order: "Optional[Iterable[str]]" = None,
     ) -> None:
         if isinstance(ontologies, (Ontology, str, Path)):
             ontologies = [ontologies]
@@ -1227,7 +1232,9 @@ class ReferenceDocumentation:
         }
 
         # Module documentations
-        for onto in included_ontologies.values():
+        for onto in self._order_modules(
+            list(included_ontologies.values()), module_order
+        ):
             if exclude_modules & _ontology_identifiers(onto):
                 self.excluded_modules.append(onto)
                 continue
@@ -1236,6 +1243,32 @@ class ReferenceDocumentation:
                     onto, iri_regex=iri_regex, exclude=self.exclude
                 )
             )
+
+    def _order_modules(
+        self,
+        ontologies: "list[Ontology]",
+        module_order: "Optional[Iterable[str]]",
+    ) -> "list[Ontology]":
+        """Return `ontologies` sorted according to `module_order`.
+
+        Modules matching an entry in `module_order` come first, in the
+        given order.  The remaining modules keep their original order.
+        Entries that do not match any module are ignored, such that the
+        same order can be used for several reference indices.
+        """
+        if not module_order:
+            return ontologies
+        identifiers = [_ontology_identifiers(onto) for onto in ontologies]
+        ordered = []
+        for module in module_order:
+            module_id = _expand_curie(self._top_ontology, module)
+            ordered.extend(
+                i
+                for i, ids in enumerate(identifiers)
+                if module_id in ids and i not in ordered
+            )
+        ordered.extend(i for i in range(len(ontologies)) if i not in ordered)
+        return [ontologies[i] for i in ordered]
 
     def get_header(self) -> str:
         """Return the reStructuredText header as a string."""
@@ -1371,6 +1404,9 @@ class OntologyDocumentation:
         exclude_modules: Modules to leave out of the primary reference
             index, given by IRI, version IRI, base IRI or name.  They are
             still used on the About page.
+        module_order: Preferred order of the modules in the primary
+            reference index, given by IRI, version IRI, base IRI or name.
+            Modules not listed are shown after these.
 
     """
 
@@ -1390,6 +1426,7 @@ class OntologyDocumentation:
         about_exclude: "Optional[Iterable[str]]" = None,
         exclude: "Optional[Iterable[str]]" = None,
         exclude_modules: "Optional[Iterable[str]]" = None,
+        module_order: "Optional[Iterable[str]]" = None,
     ) -> None:
         self.reference_documentations = []
         self._reference_docnames = []
@@ -1405,6 +1442,7 @@ class OntologyDocumentation:
             module_summary=module_summary,
             exclude=exclude,
             exclude_modules=exclude_modules,
+            module_order=module_order,
         )
         self.about_title = about_title
         self.about = (
@@ -1495,6 +1533,7 @@ class OntologyDocumentation:
         module_summary: bool = True,
         exclude: "Optional[Iterable[str]]" = None,
         exclude_modules: "Optional[Iterable[str]]" = None,
+        module_order: "Optional[Iterable[str]]" = None,
     ) -> ReferenceDocumentation:
         """Create and add a reference documentation section.
 
@@ -1512,6 +1551,9 @@ class OntologyDocumentation:
             exclude: Entities to leave out, as IRIs or CURIEs.
             exclude_modules: Modules to leave out, given by IRI, version
                 IRI, base IRI or name.
+            module_order: Preferred order of the modules, given by IRI,
+                version IRI, base IRI or name.  Modules not listed are
+                shown after these.
 
         Returns:
             The newly created :class:`ReferenceDocumentation` instance.
@@ -1524,6 +1566,7 @@ class OntologyDocumentation:
             title=title,
             exclude=exclude,
             exclude_modules=exclude_modules,
+            module_order=module_order,
         )
         self.add_reference_documentation(
             refdoc,

@@ -180,6 +180,9 @@ def docs_subcommand(args):
     reference_exclude_modules = _as_str_list(
         config.get("REFERENCE_EXCLUDE_MODULES"), "REFERENCE_EXCLUDE_MODULES"
     )
+    reference_module_order = _as_str_list(
+        config.get("REFERENCE_MODULE_ORDER"), "REFERENCE_MODULE_ORDER"
+    )
 
     docs_dir = root / args.docs_dir if args.docs_dir else None
     if docs_dir is None:
@@ -208,6 +211,7 @@ def docs_subcommand(args):
         about_exclude=about_exclude,
         exclude=reference_exclude,
         exclude_modules=reference_exclude_modules,
+        module_order=reference_module_order,
     )
 
     # Optional additional reference indices provided by .ontokit_conf.yml
@@ -292,6 +296,13 @@ def docs_subcommand(args):
                 )
                 if "exclude_modules" in ref
                 else reference_exclude_modules
+            ),
+            module_order=(
+                _as_str_list(
+                    ref["module_order"], "REFERENCE_INDICES 'module_order'"
+                )
+                if "module_order" in ref
+                else reference_module_order
             ),
         )
 

@@ -43,6 +43,10 @@ REFERENCE_INDICES_COMMENT = """\
 # REFERENCE_EXCLUDE: []
 # REFERENCE_EXCLUDE_MODULES: []
 #
+# Preferred order of the modules (IRI, version IRI or name) in the
+# reference indices. Modules not listed are shown after these.
+# REFERENCE_MODULE_ORDER: []
+#
 # About page with the ontology metadata. See ontopy/ontokit/README.md.
 # ABOUT_PAGE: true
 # ABOUT_TITLE: About
@@ -61,6 +65,7 @@ REFERENCE_INDICES_COMMENT = """\
 #     subsections: all
 #     module_summary: true
 #     exclude_modules: []  # Overrides REFERENCE_EXCLUDE_MODULES
+#     module_order: []  # Overrides REFERENCE_MODULE_ORDER
 #
 # The deprecated `ontology_file` singular key remains accepted temporarily.
 """
