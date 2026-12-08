@@ -4365,6 +4365,14 @@ index, given by IRI, version IRI, base IRI or name.  They are
 still used on the About page.</p></td>
         <td><code>None</code></td>
       </tr>
+      <tr>
+        <td><code>module_order</code></td>
+        <td><code>Optional[Iterable[str]]</code></td>
+        <td><p>Preferred order of the modules in the primary
+reference index, given by IRI, version IRI, base IRI or name.
+Modules not listed are shown after these.</p></td>
+        <td><code>None</code></td>
+      </tr>
   </tbody>
 </table>
         <details class="quote">
@@ -4398,6 +4406,9 @@ still used on the About page.</p></td>
 <span class="sd">        exclude_modules: Modules to leave out of the primary reference</span>
 <span class="sd">            index, given by IRI, version IRI, base IRI or name.  They are</span>
 <span class="sd">            still used on the About page.</span>
+<span class="sd">        module_order: Preferred order of the modules in the primary</span>
+<span class="sd">            reference index, given by IRI, version IRI, base IRI or name.</span>
+<span class="sd">            Modules not listed are shown after these.</span>
 
 <span class="sd">    """</span>
 
@@ -4417,6 +4428,7 @@ still used on the About page.</p></td>
         <span class="n">about_exclude</span><span class="p">:</span> <span class="s2">"Optional[Iterable[str]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">exclude</span><span class="p">:</span> <span class="s2">"Optional[Iterable[str]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">exclude_modules</span><span class="p">:</span> <span class="s2">"Optional[Iterable[str]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">module_order</span><span class="p">:</span> <span class="s2">"Optional[Iterable[str]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">reference_documentations</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_reference_docnames</span> <span class="o">=</span> <span class="p">[]</span>
@@ -4432,6 +4444,7 @@ still used on the About page.</p></td>
             <span class="n">module_summary</span><span class="o">=</span><span class="n">module_summary</span><span class="p">,</span>
             <span class="n">exclude</span><span class="o">=</span><span class="n">exclude</span><span class="p">,</span>
             <span class="n">exclude_modules</span><span class="o">=</span><span class="n">exclude_modules</span><span class="p">,</span>
+            <span class="n">module_order</span><span class="o">=</span><span class="n">module_order</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">about_title</span> <span class="o">=</span> <span class="n">about_title</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">about</span> <span class="o">=</span> <span class="p">(</span>
@@ -4522,6 +4535,7 @@ still used on the About page.</p></td>
         <span class="n">module_summary</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
         <span class="n">exclude</span><span class="p">:</span> <span class="s2">"Optional[Iterable[str]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">exclude_modules</span><span class="p">:</span> <span class="s2">"Optional[Iterable[str]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">module_order</span><span class="p">:</span> <span class="s2">"Optional[Iterable[str]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ReferenceDocumentation</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Create and add a reference documentation section.</span>
 
@@ -4539,6 +4553,9 @@ still used on the About page.</p></td>
 <span class="sd">            exclude: Entities to leave out, as IRIs or CURIEs.</span>
 <span class="sd">            exclude_modules: Modules to leave out, given by IRI, version</span>
 <span class="sd">                IRI, base IRI or name.</span>
+<span class="sd">            module_order: Preferred order of the modules, given by IRI,</span>
+<span class="sd">                version IRI, base IRI or name.  Modules not listed are</span>
+<span class="sd">                shown after these.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            The newly created :class:`ReferenceDocumentation` instance.</span>
@@ -4551,6 +4568,7 @@ still used on the About page.</p></td>
             <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
             <span class="n">exclude</span><span class="o">=</span><span class="n">exclude</span><span class="p">,</span>
             <span class="n">exclude_modules</span><span class="o">=</span><span class="n">exclude_modules</span><span class="p">,</span>
+            <span class="n">module_order</span><span class="o">=</span><span class="n">module_order</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">add_reference_documentation</span><span class="p">(</span>
             <span class="n">refdoc</span><span class="p">,</span>
@@ -5036,7 +5054,7 @@ is no About page.</p>
 
 
 <h3 id="ontopy.ontodoc_rst.OntologyDocumentation.add_reference" class="doc doc-heading">
-<code class="highlight language-python"><span class="n">add_reference</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ontologies</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">imported</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">recursive</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">iri_regex</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'Reference Index'</span><span class="p">,</span> <span class="n">docfile</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">subsections</span><span class="o">=</span><span class="s1">'all'</span><span class="p">,</span> <span class="n">module_summary</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">exclude_modules</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+<code class="highlight language-python"><span class="n">add_reference</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ontologies</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">imported</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">recursive</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">iri_regex</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'Reference Index'</span><span class="p">,</span> <span class="n">docfile</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">subsections</span><span class="o">=</span><span class="s1">'all'</span><span class="p">,</span> <span class="n">module_summary</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">exclude_modules</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">module_order</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 
 <a href="#ontopy.ontodoc_rst.OntologyDocumentation.add_reference" class="headerlink" title="Permanent link">&para;</a></h3>
@@ -5119,6 +5137,14 @@ header of each module.</p></td>
 IRI, base IRI or name.</p></td>
         <td><code>None</code></td>
       </tr>
+      <tr>
+        <td><code>module_order</code></td>
+        <td><code>Optional[Iterable[str]]</code></td>
+        <td><p>Preferred order of the modules, given by IRI,
+version IRI, base IRI or name.  Modules not listed are
+shown after these.</p></td>
+        <td><code>None</code></td>
+      </tr>
   </tbody>
 </table>
 <p><strong>Returns:</strong></p>
@@ -5151,6 +5177,7 @@ IRI, base IRI or name.</p></td>
     <span class="n">module_summary</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="n">exclude</span><span class="p">:</span> <span class="s2">"Optional[Iterable[str]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">exclude_modules</span><span class="p">:</span> <span class="s2">"Optional[Iterable[str]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">module_order</span><span class="p">:</span> <span class="s2">"Optional[Iterable[str]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ReferenceDocumentation</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Create and add a reference documentation section.</span>
 
@@ -5168,6 +5195,9 @@ IRI, base IRI or name.</p></td>
 <span class="sd">        exclude: Entities to leave out, as IRIs or CURIEs.</span>
 <span class="sd">        exclude_modules: Modules to leave out, given by IRI, version</span>
 <span class="sd">            IRI, base IRI or name.</span>
+<span class="sd">        module_order: Preferred order of the modules, given by IRI,</span>
+<span class="sd">            version IRI, base IRI or name.  Modules not listed are</span>
+<span class="sd">            shown after these.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        The newly created :class:`ReferenceDocumentation` instance.</span>
@@ -5180,6 +5210,7 @@ IRI, base IRI or name.</p></td>
         <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
         <span class="n">exclude</span><span class="o">=</span><span class="n">exclude</span><span class="p">,</span>
         <span class="n">exclude_modules</span><span class="o">=</span><span class="n">exclude_modules</span><span class="p">,</span>
+        <span class="n">module_order</span><span class="o">=</span><span class="n">module_order</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">add_reference_documentation</span><span class="p">(</span>
         <span class="n">refdoc</span><span class="p">,</span>
@@ -7091,6 +7122,15 @@ listed.  A module can be given by its IRI, version IRI, base
 IRI or name.</p></td>
         <td><code>None</code></td>
       </tr>
+      <tr>
+        <td><code>module_order</code></td>
+        <td><code>Optional[Iterable[str]]</code></td>
+        <td><p>Preferred order of the modules in the reference
+index, given by IRI, version IRI, base IRI or name.  Listed
+modules come first in the given order, followed by the
+remaining modules in their default order.</p></td>
+        <td><code>None</code></td>
+      </tr>
   </tbody>
 </table>      <p>Excluded entities and modules are only left out of the reference
 index.  They are still loaded, so that e.g. the About page can use
@@ -7115,6 +7155,10 @@ them (like names of contributors).</p>
 <span class="sd">        exclude_modules: Modules (ontologies) whose entities should not be</span>
 <span class="sd">            listed.  A module can be given by its IRI, version IRI, base</span>
 <span class="sd">            IRI or name.</span>
+<span class="sd">        module_order: Preferred order of the modules in the reference</span>
+<span class="sd">            index, given by IRI, version IRI, base IRI or name.  Listed</span>
+<span class="sd">            modules come first in the given order, followed by the</span>
+<span class="sd">            remaining modules in their default order.</span>
 
 <span class="sd">    Excluded entities and modules are only left out of the reference</span>
 <span class="sd">    index.  They are still loaded, so that e.g. the About page can use</span>
@@ -7131,6 +7175,7 @@ them (like names of contributors).</p>
         <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"Reference Index"</span><span class="p">,</span>
         <span class="n">exclude</span><span class="p">:</span> <span class="s2">"Optional[Iterable[str]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">exclude_modules</span><span class="p">:</span> <span class="s2">"Optional[Iterable[str]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">module_order</span><span class="p">:</span> <span class="s2">"Optional[Iterable[str]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ontologies</span><span class="p">,</span> <span class="p">(</span><span class="n">Ontology</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">)):</span>
             <span class="n">ontologies</span> <span class="o">=</span> <span class="p">[</span><span class="n">ontologies</span><span class="p">]</span>
@@ -7177,7 +7222,9 @@ them (like names of contributors).</p>
         <span class="p">}</span>
 
         <span class="c1"># Module documentations</span>
-        <span class="k">for</span> <span class="n">onto</span> <span class="ow">in</span> <span class="n">included_ontologies</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">onto</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_order_modules</span><span class="p">(</span>
+            <span class="nb">list</span><span class="p">(</span><span class="n">included_ontologies</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span> <span class="n">module_order</span>
+        <span class="p">):</span>
             <span class="k">if</span> <span class="n">exclude_modules</span> <span class="o">&amp;</span> <span class="n">_ontology_identifiers</span><span class="p">(</span><span class="n">onto</span><span class="p">):</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">excluded_modules</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">onto</span><span class="p">)</span>
                 <span class="k">continue</span>
@@ -7186,6 +7233,32 @@ them (like names of contributors).</p>
                     <span class="n">onto</span><span class="p">,</span> <span class="n">iri_regex</span><span class="o">=</span><span class="n">iri_regex</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">exclude</span>
                 <span class="p">)</span>
             <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_order_modules</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">ontologies</span><span class="p">:</span> <span class="s2">"list[Ontology]"</span><span class="p">,</span>
+        <span class="n">module_order</span><span class="p">:</span> <span class="s2">"Optional[Iterable[str]]"</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"list[Ontology]"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return `ontologies` sorted according to `module_order`.</span>
+
+<span class="sd">        Modules matching an entry in `module_order` come first, in the</span>
+<span class="sd">        given order.  The remaining modules keep their original order.</span>
+<span class="sd">        Entries that do not match any module are ignored, such that the</span>
+<span class="sd">        same order can be used for several reference indices.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">module_order</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">ontologies</span>
+        <span class="n">identifiers</span> <span class="o">=</span> <span class="p">[</span><span class="n">_ontology_identifiers</span><span class="p">(</span><span class="n">onto</span><span class="p">)</span> <span class="k">for</span> <span class="n">onto</span> <span class="ow">in</span> <span class="n">ontologies</span><span class="p">]</span>
+        <span class="n">ordered</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">module</span> <span class="ow">in</span> <span class="n">module_order</span><span class="p">:</span>
+            <span class="n">module_id</span> <span class="o">=</span> <span class="n">_expand_curie</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_top_ontology</span><span class="p">,</span> <span class="n">module</span><span class="p">)</span>
+            <span class="n">ordered</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
+                <span class="n">i</span>
+                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">ids</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">identifiers</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">module_id</span> <span class="ow">in</span> <span class="n">ids</span> <span class="ow">and</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ordered</span>
+            <span class="p">)</span>
+        <span class="n">ordered</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ontologies</span><span class="p">))</span> <span class="k">if</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ordered</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">ontologies</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">ordered</span><span class="p">]</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">get_header</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the reStructuredText header as a string."""</span>
