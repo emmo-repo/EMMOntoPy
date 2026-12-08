@@ -1386,6 +1386,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ontopy.ontodoc_rst.ModuleDocumentation.individuals_by_class" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        individuals_by_class()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ontopy.ontodoc_rst.ModuleDocumentation.nonempty" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2385,6 +2396,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ontopy.ontodoc_rst.ModuleDocumentation.individuals_by_class" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        individuals_by_class()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ontopy.ontodoc_rst.ModuleDocumentation.nonempty" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2881,6 +2903,7 @@
 
 
 
+
   <div class="doc doc-object doc-class">
 
 
@@ -3039,6 +3062,48 @@ should match.</p></td>
         <span class="k">for</span> <span class="n">entity</span> <span class="ow">in</span> <span class="n">ontology</span><span class="o">.</span><span class="n">get_entities</span><span class="p">(</span><span class="n">imported</span><span class="o">=</span><span class="n">imported</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">add_entity</span><span class="p">(</span><span class="n">entity</span><span class="p">)</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">individuals_by_class</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"list[tuple[owlready2.ThingClass, list, list]]"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the documented individuals grouped by class.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            List of ``(cls, individuals, also)`` tuples sorted by class</span>
+<span class="sd">            label.  `individuals` are the (non-deprecated) individuals</span>
+<span class="sd">            that are documented under `cls`, sorted by label.  An</span>
+<span class="sd">            individual with several classes is documented under the</span>
+<span class="sd">            first of them (sorted by label) and listed in `also` for the</span>
+<span class="sd">            other classes.</span>
+<span class="sd">        """</span>
+        <span class="n">primary</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">also</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">individual</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">individuals</span><span class="p">:</span>
+            <span class="k">if</span> <span class="p">(</span>
+                <span class="nb">hasattr</span><span class="p">(</span><span class="n">individual</span><span class="p">,</span> <span class="s2">"deprecated"</span><span class="p">)</span>
+                <span class="ow">and</span> <span class="n">individual</span><span class="o">.</span><span class="n">deprecated</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+            <span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="n">classes</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="bp">cls</span>
+                    <span class="k">for</span> <span class="bp">cls</span> <span class="ow">in</span> <span class="n">individual</span><span class="o">.</span><span class="n">is_a</span>
+                    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">owlready2</span><span class="o">.</span><span class="n">ThingClass</span><span class="p">)</span>
+                <span class="p">},</span>
+                <span class="n">key</span><span class="o">=</span><span class="n">get_label</span><span class="p">,</span>
+            <span class="p">)</span> <span class="ow">or</span> <span class="p">[</span><span class="n">owlready2</span><span class="o">.</span><span class="n">Thing</span><span class="p">]</span>
+            <span class="n">primary</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">classes</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">individual</span><span class="p">)</span>
+            <span class="k">for</span> <span class="bp">cls</span> <span class="ow">in</span> <span class="n">classes</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+                <span class="n">also</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">individual</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="p">(</span>
+                <span class="bp">cls</span><span class="p">,</span>
+                <span class="nb">sorted</span><span class="p">(</span><span class="n">primary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="p">[]),</span> <span class="n">key</span><span class="o">=</span><span class="n">get_label</span><span class="p">),</span>
+                <span class="nb">sorted</span><span class="p">(</span><span class="n">also</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="p">[]),</span> <span class="n">key</span><span class="o">=</span><span class="n">get_label</span><span class="p">),</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="bp">cls</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">primary</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">also</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="n">get_label</span><span class="p">)</span>
+        <span class="p">]</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">get_title</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return a module title."""</span>
         <span class="n">iri</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ontology</span><span class="o">.</span><span class="n">base_iri</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"#/"</span><span class="p">)</span>
@@ -3085,6 +3150,7 @@ should match.</p></td>
 <span class="sd">                  - individuals</span>
 <span class="sd">                  - datatypes</span>
 <span class="sd">                If "all", all subsections will be documented.</span>
+<span class="sd">                Individuals are grouped by their class.</span>
 <span class="sd">            header: Whether to also include the header in the returned</span>
 <span class="sd">                documentation.</span>
 <span class="sd">            include_module_prefix: Whether to prefix header title with</span>
@@ -3283,6 +3349,32 @@ should match.</p></td>
                 <span class="p">]</span>
             <span class="p">)</span>
 
+        <span class="k">def</span><span class="w"> </span><span class="nf">individual_group_header</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">also</span><span class="p">):</span>
+<span class="w">            </span><span class="sd">"""Return a `(None, lines)` item with the header of a group of</span>
+<span class="sd">            individuals of class `cls`.  `also` are individuals of `cls`</span>
+<span class="sd">            that are documented under another class."""</span>
+            <span class="c1"># Link within the page if the class is documented here</span>
+            <span class="n">url</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"#</span><span class="si">{</span><span class="n">getiriname</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">iri</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+                <span class="k">if</span> <span class="bp">cls</span><span class="o">.</span><span class="n">iri</span> <span class="ow">in</span> <span class="n">page_entity_iris</span>
+                <span class="k">else</span> <span class="bp">cls</span><span class="o">.</span><span class="n">iri</span>
+            <span class="p">)</span>
+            <span class="n">heading</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Individuals of class </span><span class="si">{</span><span class="n">_rst_link</span><span class="p">(</span><span class="n">url</span><span class="p">,</span><span class="w"> </span><span class="n">get_label</span><span class="p">(</span><span class="bp">cls</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span>
+            <span class="n">group_lines</span> <span class="o">=</span> <span class="p">[</span><span class="s2">""</span><span class="p">,</span> <span class="n">heading</span><span class="p">,</span> <span class="s2">"^"</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">heading</span><span class="p">),</span> <span class="s2">""</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">also</span><span class="p">:</span>
+                <span class="n">links</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+                    <span class="n">_html_links</span><span class="p">(</span><span class="n">ind</span><span class="o">.</span><span class="n">iri</span><span class="p">,</span> <span class="n">get_label</span><span class="p">(</span><span class="n">ind</span><span class="p">))</span> <span class="k">for</span> <span class="n">ind</span> <span class="ow">in</span> <span class="n">also</span>
+                <span class="p">)</span>
+                <span class="n">group_lines</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
+                    <span class="p">[</span>
+                        <span class="s2">".. raw:: html"</span><span class="p">,</span>
+                        <span class="s2">""</span><span class="p">,</span>
+                        <span class="sa">f</span><span class="s1">'   &lt;p class="individuals-also"&gt;Also: </span><span class="si">{</span><span class="n">links</span><span class="si">}</span><span class="s1">&lt;/p&gt;'</span><span class="p">,</span>
+                        <span class="s2">""</span><span class="p">,</span>
+                    <span class="p">]</span>
+                <span class="p">)</span>
+            <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="n">group_lines</span>
+
         <span class="k">for</span> <span class="n">subsection</span> <span class="ow">in</span> <span class="n">subsections</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">):</span>
             <span class="k">if</span> <span class="n">maps</span><span class="p">[</span><span class="n">subsection</span><span class="p">]:</span>
                 <span class="n">moduletitle</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_title</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">)</span>
@@ -3297,7 +3389,21 @@ should match.</p></td>
                         <span class="s2">""</span><span class="p">,</span>
                     <span class="p">]</span>
                 <span class="p">)</span>
-            <span class="k">for</span> <span class="n">entity</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">maps</span><span class="p">[</span><span class="n">subsection</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="n">get_label</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">subsection</span> <span class="o">==</span> <span class="s2">"individuals"</span><span class="p">:</span>
+                <span class="n">items</span> <span class="o">=</span> <span class="p">[]</span>
+                <span class="k">for</span> <span class="bp">cls</span><span class="p">,</span> <span class="n">individuals</span><span class="p">,</span> <span class="n">also</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">individuals_by_class</span><span class="p">():</span>
+                    <span class="n">items</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">individual_group_header</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">also</span><span class="p">))</span>
+                    <span class="n">items</span><span class="o">.</span><span class="n">extend</span><span class="p">((</span><span class="n">ind</span><span class="p">,</span> <span class="s1">'"'</span><span class="p">)</span> <span class="k">for</span> <span class="n">ind</span> <span class="ow">in</span> <span class="n">individuals</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">items</span> <span class="o">=</span> <span class="p">[</span>
+                    <span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"^"</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">entity</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">maps</span><span class="p">[</span><span class="n">subsection</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="n">get_label</span><span class="p">)</span>
+                <span class="p">]</span>
+            <span class="n">entity_type</span><span class="p">,</span> <span class="n">badge</span> <span class="o">=</span> <span class="n">ENTITY_TYPES</span><span class="p">[</span><span class="n">subsection</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">entity</span><span class="p">,</span> <span class="n">underline</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">entity</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># raw lines, like a group header</span>
+                    <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">underline</span><span class="p">)</span>
+                    <span class="k">continue</span>
                 <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"deprecated"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">entity</span><span class="o">.</span><span class="n">deprecated</span><span class="o">.</span><span class="n">first</span><span class="p">():</span>
                     <span class="k">continue</span>
                 <span class="n">label</span> <span class="o">=</span> <span class="n">get_label</span><span class="p">(</span><span class="n">entity</span><span class="p">)</span>
@@ -3325,11 +3431,13 @@ should match.</p></td>
                         <span class="n">navid2</span><span class="p">,</span>
                         <span class="s2">""</span><span class="p">,</span>
                         <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-                        <span class="s2">"^"</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">label</span><span class="p">),</span>
+                        <span class="n">underline</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">label</span><span class="p">),</span>
                         <span class="s2">""</span><span class="p">,</span>
                         <span class="s2">".. raw:: html"</span><span class="p">,</span>
                         <span class="s2">""</span><span class="p">,</span>
-                        <span class="s1">'  &lt;table class="element-table"&gt;'</span><span class="p">,</span>
+                        <span class="sa">f</span><span class="s1">'  &lt;span class="entity-badge entity-</span><span class="si">{</span><span class="n">entity_type</span><span class="si">}</span><span class="s1">"&gt;'</span>
+                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">badge</span><span class="si">}</span><span class="s2">&lt;/span&gt;"</span><span class="p">,</span>
+                        <span class="sa">f</span><span class="s1">'  &lt;table class="element-table entity-</span><span class="si">{</span><span class="n">entity_type</span><span class="si">}</span><span class="s1">"&gt;'</span><span class="p">,</span>
                     <span class="p">]</span>
                 <span class="p">)</span>
                 <span class="n">add_keyvalue</span><span class="p">(</span><span class="s2">"IRI"</span><span class="p">,</span> <span class="n">entity</span><span class="o">.</span><span class="n">iri</span><span class="p">,</span> <span class="n">entity</span><span class="o">.</span><span class="n">iri</span><span class="p">)</span>
@@ -3676,7 +3784,8 @@ the returned documentation.  Valid subsection names are:
   - annotation_properties
   - individuals
   - datatypes
-If "all", all subsections will be documented.</p></td>
+If "all", all subsections will be documented.
+Individuals are grouped by their class.</p></td>
         <td><code>&#39;all&#39;</code></td>
       </tr>
       <tr>
@@ -3739,6 +3848,7 @@ header, e.g. a short description of the module.</p></td>
 <span class="sd">              - individuals</span>
 <span class="sd">              - datatypes</span>
 <span class="sd">            If "all", all subsections will be documented.</span>
+<span class="sd">            Individuals are grouped by their class.</span>
 <span class="sd">        header: Whether to also include the header in the returned</span>
 <span class="sd">            documentation.</span>
 <span class="sd">        include_module_prefix: Whether to prefix header title with</span>
@@ -3937,6 +4047,32 @@ header, e.g. a short description of the module.</p></td>
             <span class="p">]</span>
         <span class="p">)</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">individual_group_header</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">also</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return a `(None, lines)` item with the header of a group of</span>
+<span class="sd">        individuals of class `cls`.  `also` are individuals of `cls`</span>
+<span class="sd">        that are documented under another class."""</span>
+        <span class="c1"># Link within the page if the class is documented here</span>
+        <span class="n">url</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"#</span><span class="si">{</span><span class="n">getiriname</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">iri</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">if</span> <span class="bp">cls</span><span class="o">.</span><span class="n">iri</span> <span class="ow">in</span> <span class="n">page_entity_iris</span>
+            <span class="k">else</span> <span class="bp">cls</span><span class="o">.</span><span class="n">iri</span>
+        <span class="p">)</span>
+        <span class="n">heading</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Individuals of class </span><span class="si">{</span><span class="n">_rst_link</span><span class="p">(</span><span class="n">url</span><span class="p">,</span><span class="w"> </span><span class="n">get_label</span><span class="p">(</span><span class="bp">cls</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">group_lines</span> <span class="o">=</span> <span class="p">[</span><span class="s2">""</span><span class="p">,</span> <span class="n">heading</span><span class="p">,</span> <span class="s2">"^"</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">heading</span><span class="p">),</span> <span class="s2">""</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">also</span><span class="p">:</span>
+            <span class="n">links</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+                <span class="n">_html_links</span><span class="p">(</span><span class="n">ind</span><span class="o">.</span><span class="n">iri</span><span class="p">,</span> <span class="n">get_label</span><span class="p">(</span><span class="n">ind</span><span class="p">))</span> <span class="k">for</span> <span class="n">ind</span> <span class="ow">in</span> <span class="n">also</span>
+            <span class="p">)</span>
+            <span class="n">group_lines</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
+                <span class="p">[</span>
+                    <span class="s2">".. raw:: html"</span><span class="p">,</span>
+                    <span class="s2">""</span><span class="p">,</span>
+                    <span class="sa">f</span><span class="s1">'   &lt;p class="individuals-also"&gt;Also: </span><span class="si">{</span><span class="n">links</span><span class="si">}</span><span class="s1">&lt;/p&gt;'</span><span class="p">,</span>
+                    <span class="s2">""</span><span class="p">,</span>
+                <span class="p">]</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="n">group_lines</span>
+
     <span class="k">for</span> <span class="n">subsection</span> <span class="ow">in</span> <span class="n">subsections</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">maps</span><span class="p">[</span><span class="n">subsection</span><span class="p">]:</span>
             <span class="n">moduletitle</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_title</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">)</span>
@@ -3951,7 +4087,21 @@ header, e.g. a short description of the module.</p></td>
                     <span class="s2">""</span><span class="p">,</span>
                 <span class="p">]</span>
             <span class="p">)</span>
-        <span class="k">for</span> <span class="n">entity</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">maps</span><span class="p">[</span><span class="n">subsection</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="n">get_label</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">subsection</span> <span class="o">==</span> <span class="s2">"individuals"</span><span class="p">:</span>
+            <span class="n">items</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="bp">cls</span><span class="p">,</span> <span class="n">individuals</span><span class="p">,</span> <span class="n">also</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">individuals_by_class</span><span class="p">():</span>
+                <span class="n">items</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">individual_group_header</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">also</span><span class="p">))</span>
+                <span class="n">items</span><span class="o">.</span><span class="n">extend</span><span class="p">((</span><span class="n">ind</span><span class="p">,</span> <span class="s1">'"'</span><span class="p">)</span> <span class="k">for</span> <span class="n">ind</span> <span class="ow">in</span> <span class="n">individuals</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">items</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"^"</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">entity</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">maps</span><span class="p">[</span><span class="n">subsection</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="n">get_label</span><span class="p">)</span>
+            <span class="p">]</span>
+        <span class="n">entity_type</span><span class="p">,</span> <span class="n">badge</span> <span class="o">=</span> <span class="n">ENTITY_TYPES</span><span class="p">[</span><span class="n">subsection</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">entity</span><span class="p">,</span> <span class="n">underline</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">entity</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># raw lines, like a group header</span>
+                <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">underline</span><span class="p">)</span>
+                <span class="k">continue</span>
             <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"deprecated"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">entity</span><span class="o">.</span><span class="n">deprecated</span><span class="o">.</span><span class="n">first</span><span class="p">():</span>
                 <span class="k">continue</span>
             <span class="n">label</span> <span class="o">=</span> <span class="n">get_label</span><span class="p">(</span><span class="n">entity</span><span class="p">)</span>
@@ -3979,11 +4129,13 @@ header, e.g. a short description of the module.</p></td>
                     <span class="n">navid2</span><span class="p">,</span>
                     <span class="s2">""</span><span class="p">,</span>
                     <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-                    <span class="s2">"^"</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">label</span><span class="p">),</span>
+                    <span class="n">underline</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">label</span><span class="p">),</span>
                     <span class="s2">""</span><span class="p">,</span>
                     <span class="s2">".. raw:: html"</span><span class="p">,</span>
                     <span class="s2">""</span><span class="p">,</span>
-                    <span class="s1">'  &lt;table class="element-table"&gt;'</span><span class="p">,</span>
+                    <span class="sa">f</span><span class="s1">'  &lt;span class="entity-badge entity-</span><span class="si">{</span><span class="n">entity_type</span><span class="si">}</span><span class="s1">"&gt;'</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">badge</span><span class="si">}</span><span class="s2">&lt;/span&gt;"</span><span class="p">,</span>
+                    <span class="sa">f</span><span class="s1">'  &lt;table class="element-table entity-</span><span class="si">{</span><span class="n">entity_type</span><span class="si">}</span><span class="s1">"&gt;'</span><span class="p">,</span>
                 <span class="p">]</span>
             <span class="p">)</span>
             <span class="n">add_keyvalue</span><span class="p">(</span><span class="s2">"IRI"</span><span class="p">,</span> <span class="n">entity</span><span class="o">.</span><span class="n">iri</span><span class="p">,</span> <span class="n">entity</span><span class="o">.</span><span class="n">iri</span><span class="p">)</span>
@@ -4195,6 +4347,91 @@ header, e.g. a short description of the module.</p></td>
         <span class="n">title</span> <span class="o">=</span> <span class="n">iri</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
 
     <span class="k">return</span> <span class="n">title</span>
+</code></pre></div>
+        </details>
+    </div>
+
+  </div>
+
+
+
+  <div class="doc doc-object doc-method">
+
+
+
+<h3 id="ontopy.ontodoc_rst.ModuleDocumentation.individuals_by_class" class="doc doc-heading">
+<code class="highlight language-python"><span class="n">individuals_by_class</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></code>
+
+
+<a href="#ontopy.ontodoc_rst.ModuleDocumentation.individuals_by_class" class="headerlink" title="Permanent link">&para;</a></h3>
+
+    <div class="doc doc-contents ">
+
+      <p>Return the documented individuals grouped by class.</p>
+
+<p><strong>Returns:</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Type</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>list[tuple[owlready2.ThingClass, list, list]]</code></td>
+      <td><p>List of <code>(cls, individuals, also)</code> tuples sorted by class
+label.  <code>individuals</code> are the (non-deprecated) individuals
+that are documented under <code>cls</code>, sorted by label.  An
+individual with several classes is documented under the
+first of them (sorted by label) and listed in <code>also</code> for the
+other classes.</p></td>
+    </tr>
+  </tbody>
+</table>
+        <details class="quote">
+          <summary>Source code in <code>ontopy/ontodoc_rst.py</code></summary>
+          <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">individuals_by_class</span><span class="p">(</span>
+    <span class="bp">self</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"list[tuple[owlready2.ThingClass, list, list]]"</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the documented individuals grouped by class.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        List of ``(cls, individuals, also)`` tuples sorted by class</span>
+<span class="sd">        label.  `individuals` are the (non-deprecated) individuals</span>
+<span class="sd">        that are documented under `cls`, sorted by label.  An</span>
+<span class="sd">        individual with several classes is documented under the</span>
+<span class="sd">        first of them (sorted by label) and listed in `also` for the</span>
+<span class="sd">        other classes.</span>
+<span class="sd">    """</span>
+    <span class="n">primary</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">also</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">individual</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">individuals</span><span class="p">:</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="nb">hasattr</span><span class="p">(</span><span class="n">individual</span><span class="p">,</span> <span class="s2">"deprecated"</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">individual</span><span class="o">.</span><span class="n">deprecated</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+        <span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="n">classes</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="bp">cls</span>
+                <span class="k">for</span> <span class="bp">cls</span> <span class="ow">in</span> <span class="n">individual</span><span class="o">.</span><span class="n">is_a</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">owlready2</span><span class="o">.</span><span class="n">ThingClass</span><span class="p">)</span>
+            <span class="p">},</span>
+            <span class="n">key</span><span class="o">=</span><span class="n">get_label</span><span class="p">,</span>
+        <span class="p">)</span> <span class="ow">or</span> <span class="p">[</span><span class="n">owlready2</span><span class="o">.</span><span class="n">Thing</span><span class="p">]</span>
+        <span class="n">primary</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">classes</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">individual</span><span class="p">)</span>
+        <span class="k">for</span> <span class="bp">cls</span> <span class="ow">in</span> <span class="n">classes</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+            <span class="n">also</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">individual</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="p">(</span>
+            <span class="bp">cls</span><span class="p">,</span>
+            <span class="nb">sorted</span><span class="p">(</span><span class="n">primary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="p">[]),</span> <span class="n">key</span><span class="o">=</span><span class="n">get_label</span><span class="p">),</span>
+            <span class="nb">sorted</span><span class="p">(</span><span class="n">also</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="p">[]),</span> <span class="n">key</span><span class="o">=</span><span class="n">get_label</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="bp">cls</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">primary</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">also</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="n">get_label</span><span class="p">)</span>
+    <span class="p">]</span>
 </code></pre></div>
         </details>
     </div>

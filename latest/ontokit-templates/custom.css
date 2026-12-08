@@ -32,6 +32,32 @@ html[data-theme=dark] table.element-table tr:nth-child(odd) td{
 html[data-theme=dark] table.element-table tr:nth-child(even) td{
    background-color: black;
 }
+
+/* Colour coding of entity types in the reference index.  Each entity
+   table has a coloured left edge and is preceded by a badge with the
+   entity type.  Colours follow the Protégé conventions. */
+.entity-class               { --entity-color: #B7791F; }
+.entity-object-property     { --entity-color: #2B6CB0; }
+.entity-data-property       { --entity-color: #2F855A; }
+.entity-annotation-property { --entity-color: #8B5A2B; }
+.entity-individual          { --entity-color: #6B46C1; }
+.entity-datatype            { --entity-color: #4A5568; }
+
+table.element-table[class*="entity-"] {
+    border-left: 5px solid var(--entity-color);
+}
+
+span.entity-badge {
+    display: inline-block;
+    margin-bottom: 0.3em;
+    padding: 0.1em 0.6em;
+    border-radius: 0.8em;
+    background-color: var(--entity-color);
+    color: white;
+    font-size: 0.8em;
+    font-weight: bold;
+    letter-spacing: 0.02em;
+}
 body img, body svg {
     background-color: transparent;
 }
