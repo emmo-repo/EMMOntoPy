@@ -50,6 +50,18 @@ ANNOTATION_RANK = {
     "isDefinedBy": "http://www.w3.org/2000/01/rdf-schema#isDefinedBy",
 }
 
+# Entity type of each reference index subsection: (css name, badge text).
+# The css name is used in the classes `entity-<css name>` of the entity
+# table and its type badge, which are styled in custom.css.
+ENTITY_TYPES = {
+    "classes": ("class", "Class"),
+    "object_properties": ("object-property", "Object property"),
+    "data_properties": ("data-property", "Data property"),
+    "annotation_properties": ("annotation-property", "Annotation property"),
+    "individuals": ("individual", "Individual"),
+    "datatypes": ("datatype", "Datatype"),
+}
+
 # Annotations that should render as admonitions
 CALLOUTS = {
     # admonition type -> (directive, optional title)
@@ -679,6 +691,48 @@ class ModuleDocumentation:
         for entity in ontology.get_entities(imported=imported):
             self.add_entity(entity)
 
+    def individuals_by_class(
+        self,
+    ) -> "list[tuple[owlready2.ThingClass, list, list]]":
+        """Return the documented individuals grouped by class.
+
+        Returns:
+            List of ``(cls, individuals, also)`` tuples sorted by class
+            label.  `individuals` are the (non-deprecated) individuals
+            that are documented under `cls`, sorted by label.  An
+            individual with several classes is documented under the
+            first of them (sorted by label) and listed in `also` for the
+            other classes.
+        """
+        primary = {}
+        also = {}
+        for individual in self.individuals:
+            if (
+                hasattr(individual, "deprecated")
+                and individual.deprecated.first()
+            ):
+                continue
+            classes = sorted(
+                {
+                    cls
+                    for cls in individual.is_a
+                    if isinstance(cls, owlready2.ThingClass)
+                },
+                key=get_label,
+            ) or [owlready2.Thing]
+            primary.setdefault(classes[0], []).append(individual)
+            for cls in classes[1:]:
+                also.setdefault(cls, []).append(individual)
+
+        return [
+            (
+                cls,
+                sorted(primary.get(cls, []), key=get_label),
+                sorted(also.get(cls, []), key=get_label),
+            )
+            for cls in sorted(set(primary) | set(also), key=get_label)
+        ]
+
     def get_title(self) -> str:
         """Return a module title."""
         iri = self.ontology.base_iri.rstrip("#/")
@@ -725,6 +779,7 @@ class ModuleDocumentation:
                   - individuals
                   - datatypes
                 If "all", all subsections will be documented.
+                Individuals are grouped by their class.
             header: Whether to also include the header in the returned
                 documentation.
             include_module_prefix: Whether to prefix header title with
@@ -923,6 +978,32 @@ class ModuleDocumentation:
                 ]
             )
 
+        def individual_group_header(cls, also):
+            """Return a `(None, lines)` item with the header of a group of
+            individuals of class `cls`.  `also` are individuals of `cls`
+            that are documented under another class."""
+            # Link within the page if the class is documented here
+            url = (
+                f"#{getiriname(cls.iri)}"
+                if cls.iri in page_entity_iris
+                else cls.iri
+            )
+            heading = f"Individuals of class {_rst_link(url, get_label(cls))}"
+            group_lines = ["", heading, "^" * len(heading), ""]
+            if also:
+                links = ", ".join(
+                    _html_links(ind.iri, get_label(ind)) for ind in also
+                )
+                group_lines.extend(
+                    [
+                        ".. raw:: html",
+                        "",
+                        f'   <p class="individuals-also">Also: {links}</p>',
+                        "",
+                    ]
+                )
+            return None, group_lines
+
         for subsection in subsections.split(","):
             if maps[subsection]:
                 moduletitle = self.get_title().lower().replace(" ", "-")
@@ -937,7 +1018,21 @@ class ModuleDocumentation:
                         "",
                     ]
                 )
-            for entity in sorted(maps[subsection], key=get_label):
+            if subsection == "individuals":
+                items = []
+                for cls, individuals, also in self.individuals_by_class():
+                    items.append(individual_group_header(cls, also))
+                    items.extend((ind, '"') for ind in individuals)
+            else:
+                items = [
+                    (entity, "^")
+                    for entity in sorted(maps[subsection], key=get_label)
+                ]
+            entity_type, badge = ENTITY_TYPES[subsection]
+            for entity, underline in items:
+                if entity is None:  # raw lines, like a group header
+                    lines.extend(underline)
+                    continue
                 if hasattr(entity, "deprecated") and entity.deprecated.first():
                     continue
                 label = get_label(entity)
@@ -965,11 +1060,13 @@ class ModuleDocumentation:
                         navid2,
                         "",
                         f"{label}",
-                        "^" * len(label),
+                        underline * len(label),
                         "",
                         ".. raw:: html",
                         "",
-                        '  <table class="element-table">',
+                        f'  <span class="entity-badge entity-{entity_type}">'
+                        f"{badge}</span>",
+                        f'  <table class="element-table entity-{entity_type}">',
                     ]
                 )
                 add_keyvalue("IRI", entity.iri, entity.iri)

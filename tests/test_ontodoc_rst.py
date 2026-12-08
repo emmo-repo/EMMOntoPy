@@ -499,3 +499,65 @@ def test_reference_module_order(tmp_path):
         onto, imported=True, module_order=["nonexisting", "contributors"]
     )
     assert module_names(od) == ["contributors", "top"]
+
+
+def test_individuals_grouped_by_class():
+    """Individuals are documented under each their class."""
+    import owlready2
+
+    from ontopy import World
+    from ontopy.ontodoc_rst import ModuleDocumentation
+
+    onto = World().get_ontology("http://example.com/indiv#")
+    with onto:
+
+        class Bird(owlready2.Thing):  # pylint: disable=unused-variable
+            pass
+
+        class Animal(owlready2.Thing):  # pylint: disable=unused-variable
+            pass
+
+        Animal("dog")
+        Bird("tweety")
+        Animal("eagle")
+        onto.eagle.is_a.append(Bird)
+        Animal("dodo").deprecated = [True]
+
+    md = ModuleDocumentation(onto)
+    groups = [
+        (cls.name, [i.name for i in inds], [i.name for i in also])
+        for cls, inds, also in md.individuals_by_class()
+    ]
+    assert groups == [
+        ("Animal", ["dog", "eagle"], []),
+        ("Bird", ["tweety"], ["eagle"]),
+    ]
+
+    refdoc = md.get_refdoc(subsections="individuals")
+    lines = refdoc.splitlines()
+    headings = [
+        (lines[i - 1], line[0])
+        for i, line in enumerate(lines)
+        if i and line and set(line) <= {"^", '"', "-"} and len(line) > 2
+    ]
+    # Classes not documented on the page link to the full IRI
+    animal = "`Animal <http://example.com/indiv#Animal>`__"
+    bird = "`Bird <http://example.com/indiv#Bird>`__"
+    assert headings == [
+        ("Individuals", "-"),
+        (f"Individuals of class {animal}", "^"),
+        ("dog", '"'),
+        ("eagle", '"'),
+        (f"Individuals of class {bird}", "^"),
+        ("tweety", '"'),
+    ]
+    assert "dodo" not in refdoc
+    assert "Also: <a href='#eagle'" in refdoc
+    # ...while classes documented on the same page link within the page
+    assert "Individuals of class `Bird <#Bird>`__" in md.get_refdoc()
+
+    # Entities are marked with their type, for colour coding
+    assert refdoc.count('<span class="entity-badge entity-individual">') == 3
+    assert '<table class="element-table entity-individual">' in refdoc
+    fulldoc = md.get_refdoc()
+    assert fulldoc.count('<span class="entity-badge entity-class">') == 2

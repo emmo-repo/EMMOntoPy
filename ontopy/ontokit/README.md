@@ -97,6 +97,11 @@ Notes on running `ontokit docs`:
   # REFERENCE_SUBSECTIONS: classes,annotation_properties,data_properties,object_properties,individuals
   ```
 
+  In the `individuals` subsection the individuals are grouped by their
+  class, under headings like "Individuals of class *Person*" (sorted by
+  class label), where the class name links to the class.  An individual with several classes is documented under the
+  first of them and linked to from the others.
+
 * By default, each module in a reference index starts with a short summary
   taken from the module's own ontology header: its IRI, `owl:versionInfo`
   and the first of `dcterms:abstract`, `dcterms:description` or
