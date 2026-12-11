@@ -5,6 +5,7 @@ import argparse
 from ontopy.ontokit.setup import setup_arguments
 from ontopy.ontokit.docs import docs_arguments
 from ontopy.ontokit.context import context_arguments
+from ontopy.ontokit.bumpversion import bumpversion_arguments
 
 
 def main(argv: "list" = None):
@@ -30,6 +31,7 @@ def main(argv: "list" = None):
     setup_arguments(subparsers)
     docs_arguments(subparsers)
     context_arguments(subparsers)
+    bumpversion_arguments(subparsers)
 
     args = parser.parse_args(argv)
 
