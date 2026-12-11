@@ -59,7 +59,7 @@ except ImportError:
     from unittest import TextTestRunner
 
 
-def format_issue(entity, prop, problem, **details):
+def format_issue(entity, prop, problem, **details) -> str:
     """Return a structured, consistently formatted failure message.
 
     Each field is written on its own line as an aligned `key: value`
@@ -88,7 +88,7 @@ def format_issue(entity, prop, problem, **details):
     )
 
 
-def fmt_literal(value):
+def fmt_literal(value) -> str:
     """Return `value` formatted like a Turtle literal, e.g. 'label'@en."""
     lang = getattr(value, "lang", None)
     return f"{str(value)!r}@{lang}" if lang else repr(str(value))
@@ -115,7 +115,7 @@ PROPERTY_TYPES = (
 AUTODECLARED_IRI = "http://emmocheck.invalid/autodeclared"
 
 
-def find_undeclared_properties(onto, check_imported=False) -> "dict":
+def find_undeclared_properties(onto, check_imported=False) -> dict:
     """Return properties that are used, but not declared, in `onto`.
 
     A property is declared if it is typed as rdf:Property,
