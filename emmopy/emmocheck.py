@@ -45,6 +45,7 @@ import unittest
 import itertools
 import argparse
 import fnmatch
+import types
 
 import owlready2
 
@@ -58,11 +59,144 @@ except ImportError:
     from unittest import TextTestRunner
 
 
+def format_issue(entity, prop, problem, **details) -> str:
+    """Return a structured, consistently formatted failure message.
+
+    Each field is written on its own line as an aligned `key: value`
+    pair, such that it is easy to see what is wrong with which property
+    of which entity.
+
+    Arguments:
+        entity: IRI (or other identifier) of the entity with the issue.
+        prop: The (annotation) property that the issue concerns.
+        problem: Short description of what is wrong.
+        details: Additional `key=value` fields to include. Underscores
+            in keys are shown as spaces. Fields with value None are left out.
+
+    Returns:
+        Error message.
+    """
+    fields = {"entity": entity, "property": prop, "problem": problem}
+    fields.update(
+        (key.replace("_", " "), value)
+        for key, value in details.items()
+        if value is not None
+    )
+    width = max(len(key) for key in fields) + 1
+    return "\n".join(
+        f"{key + ':':<{width}} {value}" for key, value in fields.items()
+    )
+
+
+def fmt_literal(value) -> str:
+    """Return `value` formatted like a Turtle literal, e.g. 'label'@en."""
+    lang = getattr(value, "lang", None)
+    return f"{str(value)!r}@{lang}" if lang else repr(str(value))
+
+
+# Namespaces whose terms are built into RDF/OWL and need no declaration
+BUILTIN_NAMESPACES = (
+    "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "http://www.w3.org/2000/01/rdf-schema#",
+    "http://www.w3.org/2002/07/owl#",
+    "http://www.w3.org/2001/XMLSchema#",
+)
+
+# Types that declare an IRI as a property
+PROPERTY_TYPES = (
+    "http://www.w3.org/1999/02/22-rdf-syntax-ns#Property",
+    "http://www.w3.org/2002/07/owl#ObjectProperty",
+    "http://www.w3.org/2002/07/owl#DatatypeProperty",
+    "http://www.w3.org/2002/07/owl#AnnotationProperty",
+    "http://www.w3.org/2002/07/owl#OntologyProperty",
+)
+
+# Namespace of the in-memory ontology holding automatic declarations
+AUTODECLARED_IRI = "http://emmocheck.invalid/autodeclared"
+
+
+def find_undeclared_properties(onto, check_imported=False) -> dict:
+    """Return properties that are used, but not declared, in `onto`.
+
+    A property is declared if it is typed as rdf:Property,
+    owl:ObjectProperty, owl:DatatypeProperty, owl:AnnotationProperty or
+    owl:OntologyProperty anywhere in the world, or if it is a property
+    known to Owlready2. Properties in the RDF, RDFS, OWL and XSD
+    namespaces are built in and never reported.
+
+    Arguments:
+        onto: The ontology to check.
+        check_imported: Whether to also check usage in imported ontologies.
+
+    Returns:
+        Dict mapping the IRI of each undeclared property to a sorted list
+        of IRIs of the subjects that use it.
+    """
+    world = onto.world
+    ontologies = [onto]
+    if check_imported:
+        ontologies.extend(onto.get_imported_ontologies(recursive=True))
+    graphs = [o.graph.c for o in ontologies]
+    # pylint: disable=protected-access
+    type_ids = {world._abbreviate(iri, False) for iri in PROPERTY_TYPES}
+    execute = world.graph.execute
+
+    def rows(query, *params):
+        """Return the first column of all rows of `query`."""
+        return {row[0] for row in execute(query, params).fetchall()}
+
+    predicates = set()
+    for graph in graphs:
+        predicates.update(rows("SELECT DISTINCT p FROM quads WHERE c=?", graph))
+
+    undeclared = {}
+    for pid in predicates:
+        iri = world._unabbreviate(pid)
+        if iri.startswith(BUILTIN_NAMESPACES):
+            continue
+        if isinstance(world[iri], owlready2.prop.PropertyClass):
+            continue
+        rdftypes = rows(
+            "SELECT o FROM quads WHERE s=? AND p=?", pid, owlready2.rdf_type
+        )
+        if rdftypes & type_ids:
+            continue
+        subjects = set()
+        for graph in graphs:
+            subjects.update(
+                rows(
+                    "SELECT DISTINCT s FROM quads WHERE p=? AND c=?", pid, graph
+                )
+            )
+        undeclared[iri] = sorted(world._unabbreviate(sid) for sid in subjects)
+    return undeclared
+
+
+def declare_annotation_properties(world, iris):
+    """Declare `iris` as annotation properties in an in-memory ontology.
+
+    This lets the checks access undeclared properties (like an undeclared
+    skos:prefLabel) via Owlready2, such that the rest of the checks can
+    run normally. The checked ontology itself is not modified.
+    """
+    autodeclared = world.get_ontology(AUTODECLARED_IRI)
+    for iri in iris:
+        sep = "#" if "#" in iri else "/"
+        base, name = iri.rsplit(sep, 1)
+        if not name:
+            continue
+        with autodeclared.get_namespace(base + sep):
+            types.new_class(name, (owlready2.AnnotationProperty,))
+
+
 class TestEMMOConventions(unittest.TestCase):
     """Base class for testing an ontology against EMMO conventions."""
 
     config = {}  # configurations
     ignore_namespace = []
+    # Maps IRIs of undeclared properties to the subjects using them.
+    # Set by main(). If None, it is computed by test_undeclared_properties.
+    undeclared_properties = None
 
     def get_config(self, string, default=None):
         """Returns the configuration specified by `string`.
@@ -80,6 +214,34 @@ class TestEMMOConventions(unittest.TestCase):
         except KeyError:
             return default
         return result
+
+    def missing_annotation_msg(self, names, testname):
+        """Return a failure message for when none of the annotation
+        properties in `names` are declared in the ontology or its imports.
+
+        Arguments:
+            names: Python names of the annotation properties looked for.
+            testname: Name of the test that failed.
+        """
+        # pylint: disable=protected-access
+        imported = [o.base_iri for o in self.onto.get_imported_ontologies(True)]
+        known = sorted(
+            name
+            for name, prop in self.onto.world._props.items()
+            if isinstance(prop, owlready2.AnnotationPropertyClass)
+        )
+        return format_issue(
+            entity=f"{self.onto.base_iri} (ontology)",
+            prop=" | ".join(names),
+            problem="annotation property neither used nor declared in "
+            "ontology or imports",
+            imported=", ".join(imported) or "none",
+            known=", ".join(known) or "none",
+            fix=(
+                "use it, import an ontology that declares it, "
+                f"or skip {testname}"
+            ),
+        )
 
     def should_skip_entity(self, entity):
         """Return whether an entity should be ignored because of namespace."""
@@ -116,6 +278,56 @@ class TestEMMOConventions(unittest.TestCase):
 class TestSyntacticEMMOConventions(TestEMMOConventions):
     """Test syntactic EMMO conventions."""
 
+    def test_undeclared_properties(self):
+        """Check that all used properties are declared.
+
+        A property, like skos:prefLabel, must be declared, e.g. as an
+        owl:AnnotationProperty, owl:ObjectProperty or owl:DatatypeProperty,
+        either in the ontology or in one of its imports.
+
+        Undeclared properties are declared as annotation properties in
+        memory before the checks run, so that the other checks still work.
+
+        Configurations:
+        - exceptions: IRIs of undeclared properties to ignore.
+        """
+        exceptions = set(
+            self.get_config("test_undeclared_properties.exceptions", ())
+        )
+        undeclared = self.undeclared_properties
+        if undeclared is None:
+            undeclared = find_undeclared_properties(
+                self.onto, self.check_imported
+            )
+        maxshown = 5
+        for iri, subjects in sorted(undeclared.items()):
+            if iri in exceptions:
+                continue
+            subjects = [
+                s
+                for s in subjects
+                if not self.should_skip_entity(types.SimpleNamespace(iri=s))
+            ]
+            if not subjects:
+                continue
+            used_by = ", ".join(subjects[:maxshown])
+            if len(subjects) > maxshown:
+                used_by += f" (and {len(subjects) - maxshown} more)"
+            with self.subTest(property=iri):
+                self.fail(
+                    format_issue(
+                        entity=iri,
+                        prop="rdf:type",
+                        problem="used as a property, but not declared",
+                        used_by=used_by,
+                        fix=(
+                            f"declare it, e.g. `<{iri}> a "
+                            "owl:AnnotationProperty .`, or import an "
+                            "ontology that declares it"
+                        ),
+                    )
+                )
+
     def test_unique_labels(self):
         """Check that configured labels are unique within each namespace.
 
@@ -140,7 +352,7 @@ class TestSyntacticEMMOConventions(TestEMMOConventions):
                 label
                 not in self.onto.world._props  # pylint: disable=protected-access
             ):
-                self.fail(f"ontology has no {label}")
+                self.fail(self.missing_annotation_msg([label], testname))
 
         def checker(onto, label):
 
@@ -187,10 +399,14 @@ class TestSyntacticEMMOConventions(TestEMMOConventions):
                         )
                         if duplicate_entity and not same_iri:
                             self.fail(
-                                f"Duplicate {label} within namespace "
-                                f"{onto.base_iri!r}: {key[0]!r} "
-                                f"(lang={key[1]!r}) for {entity_iri}, "
-                                f"already used by {duplicate_iri}."
+                                format_issue(
+                                    entity=entity_iri,
+                                    prop=label,
+                                    problem="duplicated value in namespace",
+                                    value=fmt_literal(lab),
+                                    also_used_by=duplicate_iri,
+                                    namespace=onto.base_iri,
+                                )
                             )
                     seen[key] = entity
 
@@ -242,10 +458,31 @@ class TestSyntacticEMMOConventions(TestEMMOConventions):
                     prefLabels=entity.prefLabel,
                 ):
                     if not repr(entity).startswith("owl."):
-                        self.assertTrue(hasattr(entity, "prefLabel"))
-                        self.assertEqual(1, len(entity.prefLabel))
+                        values = list(getattr(entity, "prefLabel", []))
+                        if len(values) != 1:
+                            self.fail(
+                                format_issue(
+                                    entity=entity.iri,
+                                    prop="prefLabel",
+                                    problem=(
+                                        "missing"
+                                        if not values
+                                        else f"{len(values)} values, "
+                                        "expected exactly 1"
+                                    ),
+                                    values=(
+                                        ", ".join(map(fmt_literal, values))
+                                        if values
+                                        else None
+                                    ),
+                                )
+                            )
         else:
-            self.fail("ontology has no prefLabel")
+            self.fail(
+                self.missing_annotation_msg(
+                    ["prefLabel"], "test_number_of_labels"
+                )
+            )
 
     def test_number_of_rdfslabels(self):
         """Check that all entities have one and only one rdfs:label.
@@ -453,8 +690,10 @@ class TestFunctionalEMMOConventions(TestEMMOConventions):
 
         if not any(desc in props for desc in descriptions):
             self.fail(
-                "ontology has no description (emmo:elucidation, "
-                "emmo:definition or emmo:conceptualisation)"
+                self.missing_annotation_msg(
+                    ["elucidation", "definition", "conceptualisation"],
+                    "test_description",
+                )
             )
 
         for entity in self.onto.classes(self.check_imported):
@@ -494,59 +733,30 @@ class TestFunctionalEMMOConventions(TestEMMOConventions):
 
             label = str(get_label(entity))
             with self.subTest(entity=entity, label=label):
-                self.assertTrue(
-                    hasattr(entity, "elucidation"),
-                    msg=f"{label} has no emmo:elucidation",
-                )
-                self.assertTrue(
-                    hasattr(entity, "definition"),
-                    msg=f"{label} has no emmo:definition",
-                )
-                self.assertTrue(
-                    hasattr(entity, "conceptualisation"),
-                    msg=f"{label} has no emmo:conceptualisation",
-                )
-                self.assertTrue(
-                    len(entity.elucidation)
-                    + len(entity.definition)
-                    + len(entity.conceptualisation)
-                    >= 1,
-                    msg="missing description (emmo:elucidation, "
-                    f"emmo:deinition and/or emmo:conceptualidation): {label}",
-                )
-                self.assertTrue(
-                    len(
-                        [
-                            s
-                            for s in entity.elucidation
-                            if not hasattr(s, "lang") or s.lang == "en"
-                        ]
+                names = ("elucidation", "definition", "conceptualisation")
+                if not any(getattr(entity, name, None) for name in names):
+                    self.fail(
+                        format_issue(
+                            entity=entity.iri,
+                            prop=" | ".join(names),
+                            problem="missing, expected at least one",
+                        )
                     )
-                    < 2,
-                    msg=f"more than one emmo:elucidation for {label}",
-                )
-                self.assertTrue(
-                    len(
-                        [
-                            s
-                            for s in entity.definition
-                            if not hasattr(s, "lang") or s.lang == "en"
-                        ]
-                    )
-                    < 2,
-                    msg=f"more than one emmo:definition for {label}",
-                )
-                self.assertTrue(
-                    len(
-                        [
-                            s
-                            for s in entity.conceptualisation
-                            if not hasattr(s, "lang") or s.lang == "en"
-                        ]
-                    )
-                    < 2,
-                    msg=f"more than one emmo:conceptualisation for {label}",
-                )
+                for name in names:
+                    english = [
+                        s
+                        for s in getattr(entity, name, [])
+                        if not hasattr(s, "lang") or s.lang == "en"
+                    ]
+                    if len(english) > 1:
+                        self.fail(
+                            format_issue(
+                                entity=entity.iri,
+                                prop=name,
+                                problem=f"{len(english)} English values, "
+                                "expected at most 1",
+                            )
+                        )
 
     def test_unit_dimension(self):
         """Check that all measurement units have a physical dimension.
@@ -1223,6 +1433,13 @@ def main(
         config_ignore_namespace = [config_ignore_namespace]
     elif not isinstance(config_ignore_namespace, (list, tuple)):
         config_ignore_namespace = []
+
+    # Find undeclared properties and declare them in memory, such that
+    # the checks can use them. They are reported by
+    # test_undeclared_properties.
+    undeclared = find_undeclared_properties(onto, args.check_imported)
+    declare_annotation_properties(world, undeclared)
+    TestEMMOConventions.undeclared_properties = undeclared
 
     # Store settings TestEMMOConventions
     TestEMMOConventions.onto = onto

@@ -140,20 +140,23 @@ class ColourTextTestResult(TestResult):
                 title = f"{flavour}: {test.shortDescription()}"
                 self.stream.writeln(colour(title))
                 self.stream.writeln(str(test))
-                if self.show_all:
-                    self.stream.writeln(self.separator2)
-                    lines = str(err).split("\n")
-                    i = 1
-                    for line in lines[1:]:
-                        if line.startswith(" "):
-                            i += 1
-                        else:
-                            break
-                    self.stream.writeln(
-                        highlight(
-                            "\n".join(lines[i:]), self.lexer, self.formatter
-                        )
-                    )
+                # Always show the assertion message (it tells why the
+                # check failed), but strip the traceback above it and
+                # the "AssertionError: " prefix.
+                self.stream.writeln(self.separator2)
+                lines = str(err).rstrip("\n").split("\n")
+                i = 1
+                for line in lines[1:]:
+                    if line.startswith(" "):
+                        i += 1
+                    else:
+                        break
+                msg = "\n".join(lines[i:])
+                prefix = "AssertionError: "
+                if msg.startswith(prefix):
+                    msg = msg[len(prefix) :]
+                self.stream.writeln(msg)
+                self.stream.writeln()
             else:
                 self.stream.writeln(self.separator1)
                 title = f"{flavour}: {self.getLongDescription(test)}"
