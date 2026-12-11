@@ -72,6 +72,9 @@ def format_issue(entity, prop, problem, **details):
         problem: Short description of what is wrong.
         details: Additional `key=value` fields to include. Underscores
             in keys are shown as spaces. Fields with value None are left out.
+
+    Returns:
+        Error message.
     """
     fields = {"entity": entity, "property": prop, "problem": problem}
     fields.update(
@@ -112,7 +115,7 @@ PROPERTY_TYPES = (
 AUTODECLARED_IRI = "http://emmocheck.invalid/autodeclared"
 
 
-def find_undeclared_properties(onto, check_imported=False):
+def find_undeclared_properties(onto, check_imported=False) -> "dict":
     """Return properties that are used, but not declared, in `onto`.
 
     A property is declared if it is typed as rdf:Property,
