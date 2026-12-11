@@ -81,6 +81,37 @@ class TestEMMOConventions(unittest.TestCase):
             return default
         return result
 
+    def missing_annotation_msg(self, names, testname, purpose):
+        """Return an informative failure message for when none of the
+        annotation properties in `names` are known to the loaded ontology.
+
+        Arguments:
+            names: Python names of the annotation properties looked for.
+            testname: Name of the test that failed.
+            purpose: Short description of what the annotations are used for.
+        """
+        # pylint: disable=protected-access
+        imported = [o.base_iri for o in self.onto.get_imported_ontologies(True)]
+        known = sorted(
+            name
+            for name, prop in self.onto.world._props.items()
+            if isinstance(prop, owlready2.AnnotationPropertyClass)
+        )
+        return (
+            f"None of the annotation properties {', '.join(names)} (used "
+            f"for {purpose}) are declared in the ontology "
+            f"'{self.onto.base_iri}' or its imports.\n"
+            "Note that annotation properties must be declared (e.g. "
+            "`skos:prefLabel a owl:AnnotationProperty`) or come from an "
+            "imported ontology (e.g. EMMO or SKOS) to be recognised; "
+            "merely using them is not enough.\n"
+            f"  Imported ontologies: {imported or 'none'}\n"
+            f"  Known annotation properties: {known}\n"
+            "Fix by importing an ontology that declares them, declaring "
+            "them yourself, or skip this test with "
+            f"`--skip={testname}` or `skip: [{testname}]` in the config file."
+        )
+
     def should_skip_entity(self, entity):
         """Return whether an entity should be ignored because of namespace."""
         if not self.ignore_namespace:
@@ -140,7 +171,11 @@ class TestSyntacticEMMOConventions(TestEMMOConventions):
                 label
                 not in self.onto.world._props  # pylint: disable=protected-access
             ):
-                self.fail(f"ontology has no {label}")
+                self.fail(
+                    self.missing_annotation_msg(
+                        [label], testname, "labels checked for uniqueness"
+                    )
+                )
 
         def checker(onto, label):
 
@@ -242,10 +277,27 @@ class TestSyntacticEMMOConventions(TestEMMOConventions):
                     prefLabels=entity.prefLabel,
                 ):
                     if not repr(entity).startswith("owl."):
-                        self.assertTrue(hasattr(entity, "prefLabel"))
-                        self.assertEqual(1, len(entity.prefLabel))
+                        self.assertTrue(
+                            hasattr(entity, "prefLabel"),
+                            msg=f"{entity.iri} has no prefLabel attribute",
+                        )
+                        n = len(entity.prefLabel)
+                        self.assertEqual(
+                            1,
+                            n,
+                            msg=(
+                                f"{entity.iri} has no prefLabel"
+                                if n == 0
+                                else f"{entity.iri} has {n} prefLabels: "
+                                f"{list(entity.prefLabel)}"
+                            ),
+                        )
         else:
-            self.fail("ontology has no prefLabel")
+            self.fail(
+                self.missing_annotation_msg(
+                    ["prefLabel"], "test_number_of_labels", "preferred labels"
+                )
+            )
 
     def test_number_of_rdfslabels(self):
         """Check that all entities have one and only one rdfs:label.
@@ -453,8 +505,11 @@ class TestFunctionalEMMOConventions(TestEMMOConventions):
 
         if not any(desc in props for desc in descriptions):
             self.fail(
-                "ontology has no description (emmo:elucidation, "
-                "emmo:definition or emmo:conceptualisation)"
+                self.missing_annotation_msg(
+                    ["elucidation", "definition", "conceptualisation"],
+                    "test_description",
+                    "descriptions",
+                )
             )
 
         for entity in self.onto.classes(self.check_imported):
@@ -495,30 +550,22 @@ class TestFunctionalEMMOConventions(TestEMMOConventions):
             label = str(get_label(entity))
             with self.subTest(entity=entity, label=label):
                 self.assertTrue(
-                    hasattr(entity, "elucidation"),
-                    msg=f"{label} has no emmo:elucidation",
-                )
-                self.assertTrue(
-                    hasattr(entity, "definition"),
-                    msg=f"{label} has no emmo:definition",
-                )
-                self.assertTrue(
-                    hasattr(entity, "conceptualisation"),
-                    msg=f"{label} has no emmo:conceptualisation",
-                )
-                self.assertTrue(
-                    len(entity.elucidation)
-                    + len(entity.definition)
-                    + len(entity.conceptualisation)
-                    >= 1,
+                    any(
+                        getattr(entity, name, None)
+                        for name in (
+                            "elucidation",
+                            "definition",
+                            "conceptualisation",
+                        )
+                    ),
                     msg="missing description (emmo:elucidation, "
-                    f"emmo:deinition and/or emmo:conceptualidation): {label}",
+                    f"emmo:definition and/or emmo:conceptualisation): {label}",
                 )
                 self.assertTrue(
                     len(
                         [
                             s
-                            for s in entity.elucidation
+                            for s in getattr(entity, "elucidation", [])
                             if not hasattr(s, "lang") or s.lang == "en"
                         ]
                     )
@@ -529,7 +576,7 @@ class TestFunctionalEMMOConventions(TestEMMOConventions):
                     len(
                         [
                             s
-                            for s in entity.definition
+                            for s in getattr(entity, "definition", [])
                             if not hasattr(s, "lang") or s.lang == "en"
                         ]
                     )
@@ -540,7 +587,7 @@ class TestFunctionalEMMOConventions(TestEMMOConventions):
                     len(
                         [
                             s
-                            for s in entity.conceptualisation
+                            for s in getattr(entity, "conceptualisation", [])
                             if not hasattr(s, "lang") or s.lang == "en"
                         ]
                     )
