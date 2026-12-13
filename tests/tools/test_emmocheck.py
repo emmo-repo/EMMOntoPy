@@ -421,3 +421,59 @@ def test_unique_labels(tmp_path) -> None:
         labels=("label",),
         skipmodules=("schema.org",),
     )
+
+
+def test_skip_foreign_namespaces(tmp_path) -> None:
+    """Check that entities from foreign namespaces are skipped by default."""
+    from emmopy import emmocheck as emmocheck_module
+    from ontopy.testutils import get_tool_module
+
+    emmocheck = get_tool_module("emmocheck")
+
+    def run_emmocheck(args):
+        emmocheck_module.TestEMMOConventions.config = {}
+        return emmocheck.main(args)
+
+    ontofile = tmp_path / "foreign_namespace.ttl"
+    ontofile.write_text(
+        """@prefix : <http://example.org/test#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<http://example.org/test> a owl:Ontology .
+
+:GoodClass a owl:Class ;
+    rdfs:label "GoodClass"@en .
+
+<http://example.org/test/child#GoodChild> a owl:Class ;
+    rdfs:label "GoodChild"@en .
+
+<http://example.org/foreign#badclass> a owl:Class ;
+    rdfs:label "bad class"@en .
+""",
+        encoding="utf-8",
+    )
+    skipall = tmp_path / "skipall.yml"
+    skipall.write_text("skip:\n  - test_*\n", encoding="utf-8")
+    args = ["--enable=test_class_label", str(ontofile)]
+
+    assert run_emmocheck(["-c", str(skipall), *args]) == 0
+    assert (
+        run_emmocheck(
+            ["-c", str(skipall), "--no-skip-foreign-namespaces"] + args
+        )
+        == 1
+    )
+
+    configfile = tmp_path / "emmocheck.yml"
+    configfile.write_text(
+        "skip:\n  - test_*\nskip_foreign_namespaces: false\n",
+        encoding="utf-8",
+    )
+    assert run_emmocheck(["-c", str(configfile), *args]) == 1
+    assert (
+        run_emmocheck(
+            ["-c", str(configfile), "--skip-foreign-namespaces"] + args
+        )
+        == 0
+    )
