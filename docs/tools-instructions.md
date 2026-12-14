@@ -600,71 +600,49 @@ ontokit context tests/testonto/ani.ttl context.json --include-imported --include
 
 ### ontokit bumpversion
 
-`ontokit bumpversion` bumps the version number of an ontology in a repository.
-It updates all Turtle (`.ttl`) files and `catalog-v001.xml` files in the repository,
-except for files in hidden directories (like `.git` and `.github`) and in the
-`build`, `dist`, `public`, `site`, `venv` and `node_modules` directories.
-
-The following is changed:
-
-- IRIs of the ontology that contain the old version number, i.e. the
-  `owl:versionIRI` of the ontology and its modules, the `owl:imports` between
-  the modules and the IRIs in the catalog files.
-  For example, `https://w3id.org/emmo/domain/animal/1.0.1/vertebrates` becomes
-  `https://w3id.org/emmo/domain/animal/1.0.2/vertebrates`.
-- `owl:versionInfo "1.0.1"` becomes `owl:versionInfo "1.0.2"`.
-- `owl:priorVersion` is set to the old version number, both when its value is
-  a literal (`"1.0.1"`) and when it is an IRI of the ontology
-  (`<https://w3id.org/emmo/domain/animal/1.0.1/vertebrates>`).
-
-Only IRIs starting with a *base IRI* of the ontology followed by the old version
-number are changed.  The base IRI is the part of the version IRI before the
-version number, e.g. `https://w3id.org/emmo/domain/animal` for the version IRI
-above.  Imports of other ontologies, like EMMO, are therefore not changed, even
-if they happen to have the same version number.  Likewise, `owl:versionInfo` and
-`owl:priorVersion` are only changed in files whose `owl:versionIRI` belongs to the
-ontology.
-
-By default, the old version number is inferred from `owl:versionInfo` and the
-base IRIs from `owl:versionIRI` in the Turtle files.  This fails if the files
-have different `owl:versionInfo`, in which case the old version must be given
-with `--old-version`.  If the repository contains files of other ontologies with
-the same version number, their base IRIs would also be inferred.  Use `--iri` to
-give the base IRIs explicitly in that case.
-
-Options:
-
-- `NEW_VERSION`: The new version number.
-- `--old-version`, `-o`: The current version number.
-- `--root`, `-r`: Root directory of the repository.  Default is the root of the
-  git repository of the current directory.
-- `--iri`, `-i`: Base IRI of the ontology.  May be given multiple times, e.g. for
-  ontologies whose modules have different base IRIs.
-- `--dry-run`, `-n`: Only show which files would be changed.
-
-Limitations:
-
-- `owl:priorVersion` must be on the same line as its value.
-- Ontologies in other formats than Turtle (e.g. RDF/XML) are not updated.
-- Ontologies without `owl:versionIRI` get their IRIs in imports and catalogs
-  updated, but not their `owl:versionInfo`.
-
-#### Example
-
-Check which files would be changed, and then bump the version from 1.0.1 to 1.0.2:
+`ontokit bumpversion` bumps the version number of the ontology in a repository.
 
 ```console
-ontokit bumpversion 1.0.2 --dry-run
+ontokit bumpversion 1.0.2 --dry-run   # Show which files would be changed
 ontokit bumpversion 1.0.2
 ```
 
-Give the old version and base IRI explicitly:
+It works in three steps:
 
-```console
-ontokit bumpversion 1.0.2 --old-version 1.0.1 --iri https://w3id.org/emmo/domain/animal
-```
+1. **Find the files.** All `.ttl` and `catalog-v001.xml` files in the repository,
+   except in hidden directories and in `build`, `dist`, `public`, `site`, `venv`
+   and `node_modules`.
+2. **Find the current version and the base IRIs.** The current version is read
+   from `owl:versionInfo` in the Turtle files. The base IRIs are read from
+   `owl:versionIRI`: the base IRI is the part before the version number, e.g.
+   `https://w3id.org/emmo/domain/animal` for
+   `https://w3id.org/emmo/domain/animal/1.0.1/vertebrates`.
+3. **Update the files.**
+    - In all files, IRIs of the form `<base IRI>/<old version>...` get the new
+      version. This updates version IRIs, imports and catalog entries, while
+      imports of other ontologies (like `https://w3id.org/emmo/1.0.1`) are left
+      unchanged.
+    - In Turtle files whose `owl:versionIRI` starts with a base IRI, i.e. the
+      modules of the ontology, `owl:versionInfo` is set to the new version and
+      `owl:priorVersion` to the old version.
 
-Review the changes with `git diff` before committing them.
+Use the options when step 2 gives the wrong result:
+
+- `--old-version VERSION` (`-o`): Needed if the Turtle files have different
+  `owl:versionInfo`.
+- `--iri IRI` (`-i`): Needed if the repository contains a copy of another
+  ontology with the same version number. For example, a domain ontology at
+  version 1.0.1 with a local copy of EMMO 1.0.1 would get both
+  `https://w3id.org/emmo/domain/animal` and `https://w3id.org/emmo` as base
+  IRIs, and the EMMO files would be bumped too. Give
+  `--iri https://w3id.org/emmo/domain/animal` to avoid this. May be repeated.
+- `--root PATH` (`-r`): Repository root. Default is the root of the current git
+  repository.
+- `--dry-run` (`-n`): Only show which files would be changed.
+
+The files are updated line by line with regular expressions, which keeps their
+formatting. Hence, `owl:priorVersion` must be on the same line as its value.
+Review the changes with `git diff` before committing.
 
 ### local testing of ontokit
 
