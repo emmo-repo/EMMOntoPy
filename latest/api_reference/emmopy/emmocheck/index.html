@@ -1035,6 +1035,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#emmopy.emmocheck.TestEMMOConventions.is_foreign_entity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        is_foreign_entity()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#emmopy.emmocheck.TestEMMOConventions.should_skip_entity" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2092,6 +2103,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#emmopy.emmocheck.TestEMMOConventions.is_foreign_entity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        is_foreign_entity()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#emmopy.emmocheck.TestEMMOConventions.should_skip_entity" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2370,6 +2392,13 @@
 <ul>
 <li><code>skip</code>: List of tests to skip</li>
 <li><code>enable</code>: List of tests to enable</li>
+<li><code>ignore_namespace</code>: List of namespaces to ignore for all checks</li>
+<li><code>skip_foreign_namespaces</code>: Whether to skip entities whose IRI does not
+    belong to the namespace of the checked ontology (or, with
+    --check-imported, of one of its imported ontologies).  Such entities,
+    e.g. <code>dcmitype:Text</code>, are typically only mapped to and not described by
+    the ontology.  Sub-namespaces (like <code>&lt;base&gt;/child#</code>) are considered to
+    belong to the namespace.  Default: true.</li>
 <li><code>&lt;test_name&gt;</code>: A name of a test. Recognised nested keywords are:<ul>
 <li><code>exceptions</code>: List of entities in the ontology to skip. Should be written
   as <code>&lt;ns0&gt;.&lt;name&gt;</code>, where <code>&lt;ns0&gt;</code> is the last component of the base IRI
@@ -2433,6 +2462,8 @@ TestEMMOConventions        </code>
 
     <span class="n">config</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># configurations</span>
     <span class="n">ignore_namespace</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">skip_foreign_namespaces</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">own_namespaces</span> <span class="o">=</span> <span class="p">()</span>  <span class="c1"># base IRIs (without trailing #/) of checked ontologies</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">get_config</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">string</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Returns the configuration specified by `string`.</span>
@@ -2451,8 +2482,24 @@ TestEMMOConventions        </code>
             <span class="k">return</span> <span class="n">default</span>
         <span class="k">return</span> <span class="n">result</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">is_foreign_entity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">entity</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return whether `entity` does not belong to the namespace of any of</span>
+<span class="sd">        the checked ontologies (see `own_namespaces`)."""</span>
+        <span class="n">entity_iri</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"iri"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">entity_iri</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">own_namespaces</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">for</span> <span class="n">base</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">own_namespaces</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">entity_iri</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">base</span><span class="p">)</span> <span class="ow">and</span> <span class="n">entity_iri</span><span class="p">[</span>
+                <span class="nb">len</span><span class="p">(</span><span class="n">base</span><span class="p">)</span> <span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">base</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"#"</span><span class="p">,</span> <span class="s2">"/"</span><span class="p">):</span>
+                <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="kc">True</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">should_skip_entity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">entity</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Return whether an entity should be ignored because of namespace."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">skip_foreign_namespaces</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_foreign_entity</span><span class="p">(</span><span class="n">entity</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">True</span>
+
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">ignore_namespace</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">False</span>
 
@@ -2487,6 +2534,8 @@ TestEMMOConventions        </code>
 
 
   <div class="doc doc-children">
+
+
 
 
 
@@ -2546,6 +2595,43 @@ dots, like "test_namespace.exceptions".</p>
 
 
 
+<h3 id="emmopy.emmocheck.TestEMMOConventions.is_foreign_entity" class="doc doc-heading">
+<code class="highlight language-python"><span class="n">is_foreign_entity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">entity</span><span class="p">)</span></code>
+
+
+<a href="#emmopy.emmocheck.TestEMMOConventions.is_foreign_entity" class="headerlink" title="Permanent link">&para;</a></h3>
+
+    <div class="doc doc-contents ">
+
+      <p>Return whether <code>entity</code> does not belong to the namespace of any of
+the checked ontologies (see <code>own_namespaces</code>).</p>
+
+        <details class="quote">
+          <summary>Source code in <code>emmopy/emmocheck.py</code></summary>
+          <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">is_foreign_entity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">entity</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return whether `entity` does not belong to the namespace of any of</span>
+<span class="sd">    the checked ontologies (see `own_namespaces`)."""</span>
+    <span class="n">entity_iri</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"iri"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">entity_iri</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">own_namespaces</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">for</span> <span class="n">base</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">own_namespaces</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">entity_iri</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">base</span><span class="p">)</span> <span class="ow">and</span> <span class="n">entity_iri</span><span class="p">[</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">base</span><span class="p">)</span> <span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">base</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"#"</span><span class="p">,</span> <span class="s2">"/"</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="kc">True</span>
+</code></pre></div>
+        </details>
+    </div>
+
+  </div>
+
+
+
+  <div class="doc doc-object doc-method">
+
+
+
 <h3 id="emmopy.emmocheck.TestEMMOConventions.should_skip_entity" class="doc doc-heading">
 <code class="highlight language-python"><span class="n">should_skip_entity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">entity</span><span class="p">)</span></code>
 
@@ -2560,6 +2646,9 @@ dots, like "test_namespace.exceptions".</p>
           <summary>Source code in <code>emmopy/emmocheck.py</code></summary>
           <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">should_skip_entity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">entity</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Return whether an entity should be ignored because of namespace."""</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">skip_foreign_namespaces</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_foreign_entity</span><span class="p">(</span><span class="n">entity</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">True</span>
+
     <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">ignore_namespace</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">False</span>
 
@@ -5040,6 +5129,24 @@ manually / through Python.</p></td>
         <span class="n">default</span><span class="o">=</span><span class="p">[],</span>
         <span class="n">help</span><span class="o">=</span><span class="s2">"Namespace to be ignored. Can be given multiple times"</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">"--skip-foreign-namespaces"</span><span class="p">,</span>
+        <span class="n">dest</span><span class="o">=</span><span class="s2">"skip_foreign_namespaces"</span><span class="p">,</span>
+        <span class="n">action</span><span class="o">=</span><span class="s2">"store_true"</span><span class="p">,</span>
+        <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"Skip entities whose IRI does not belong to the namespace of the "</span>
+            <span class="s2">"checked ontology (or of its imported ontologies, with "</span>
+            <span class="s2">"--check-imported).  This is the default, unless disabled with "</span>
+            <span class="s2">"`skip_foreign_namespaces: false` in the config file."</span>
+        <span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">"--no-skip-foreign-namespaces"</span><span class="p">,</span>
+        <span class="n">dest</span><span class="o">=</span><span class="s2">"skip_foreign_namespaces"</span><span class="p">,</span>
+        <span class="n">action</span><span class="o">=</span><span class="s2">"store_false"</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="s2">"Also check entities from foreign namespaces."</span><span class="p">,</span>
+    <span class="p">)</span>
 
     <span class="c1"># Options to pass forward to unittest</span>
     <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
@@ -5123,9 +5230,26 @@ manually / through Python.</p></td>
     <span class="k">elif</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">config_ignore_namespace</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
         <span class="n">config_ignore_namespace</span> <span class="o">=</span> <span class="p">[]</span>
 
+    <span class="n">skip_foreign_namespaces</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">skip_foreign_namespaces</span>
+    <span class="k">if</span> <span class="n">skip_foreign_namespaces</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">skip_foreign_namespaces</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span>
+            <span class="n">TestEMMOConventions</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"skip_foreign_namespaces"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+        <span class="p">)</span>
+
+    <span class="n">checked_ontologies</span> <span class="o">=</span> <span class="p">[</span><span class="n">onto</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">check_imported</span><span class="p">:</span>
+        <span class="n">checked_ontologies</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">onto</span><span class="o">.</span><span class="n">get_imported_ontologies</span><span class="p">(</span><span class="n">recursive</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+    <span class="n">own_namespaces</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
+        <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span>
+            <span class="n">o</span><span class="o">.</span><span class="n">base_iri</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"#/"</span><span class="p">)</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">checked_ontologies</span> <span class="k">if</span> <span class="n">o</span><span class="o">.</span><span class="n">base_iri</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+
     <span class="c1"># Store settings TestEMMOConventions</span>
     <span class="n">TestEMMOConventions</span><span class="o">.</span><span class="n">onto</span> <span class="o">=</span> <span class="n">onto</span>
     <span class="n">TestEMMOConventions</span><span class="o">.</span><span class="n">check_imported</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">check_imported</span>
+    <span class="n">TestEMMOConventions</span><span class="o">.</span><span class="n">skip_foreign_namespaces</span> <span class="o">=</span> <span class="n">skip_foreign_namespaces</span>
+    <span class="n">TestEMMOConventions</span><span class="o">.</span><span class="n">own_namespaces</span> <span class="o">=</span> <span class="n">own_namespaces</span>
     <span class="n">TestEMMOConventions</span><span class="o">.</span><span class="n">ignore_namespace</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
         <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span>
             <span class="p">[</span><span class="o">*</span><span class="n">TestEMMOConventions</span><span class="o">.</span><span class="n">ignore_namespace</span><span class="p">,</span> <span class="o">*</span><span class="n">config_ignore_namespace</span><span class="p">]</span>

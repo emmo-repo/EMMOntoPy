@@ -2807,6 +2807,11 @@ The various checks can be found in the <a href="https://emmo-repo.github.io/EMMO
 <span class="go">  --ignore-namespace, -n</span>
 <span class="go">                        Namespace to be ignored. Can be given multiple times.</span>
 <span class="go">                        This namespace will be ignored in all tests.</span>
+<span class="go">  --skip-foreign-namespaces</span>
+<span class="go">                        Skip entities whose IRI does not belong to the</span>
+<span class="go">                        namespace of the checked ontology (default).</span>
+<span class="go">  --no-skip-foreign-namespaces</span>
+<span class="go">                        Also check entities from foreign namespaces.</span>
 </code></pre></div>
 <h3 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="go">    emmocheck http://emmo.info/emmo/1.0.0-alpha2</span>
@@ -2822,6 +2827,13 @@ The various checks can be found in the <a href="https://emmo-repo.github.io/EMMO
 <li><code>skip</code>: List of tests to skip</li>
 <li><code>enable</code>: List of tests to enable</li>
 <li><code>ignore_namespace</code>: List of namespaces to ignore for all checks</li>
+<li><code>skip_foreign_namespaces</code>: Whether to skip entities whose IRI does not
+    belong to the namespace of the checked ontology (or, with
+    <code>--check-imported</code>, of one of its imported ontologies).  Such entities,
+    e.g. <code>dcmitype:Text</code>, are typically only mapped to and not described by
+    the ontology.  Sub-namespaces (like <code>&lt;base&gt;/child#</code>) are considered to
+    belong to the namespace.  Default: <code>true</code>.  Can be overridden with the
+    <code>--skip-foreign-namespaces</code> and <code>--no-skip-foreign-namespaces</code> options.</li>
 <li><code>&lt;test_name&gt;</code>: A name of a test. Recognised nested keywords are:<ul>
 <li><code>exceptions</code>: List of entities in the ontology to skip. Should be written
   as <code>&lt;ns0&gt;.&lt;name&gt;</code>, where <code>&lt;ns0&gt;</code> is the last component of the base IRI
