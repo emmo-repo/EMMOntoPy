@@ -62,6 +62,11 @@ optional arguments:
   --ignore-namespace, -n
                         Namespace to be ignored. Can be given multiple times.
                         This namespace will be ignored in all tests.
+  --skip-foreign-namespaces
+                        Skip entities whose IRI does not belong to the
+                        namespace of the checked ontology (default).
+  --no-skip-foreign-namespaces
+                        Also check entities from foreign namespaces.
 ```
 
 ### Examples
@@ -83,6 +88,13 @@ The following keywords are recognised in the YAML file:
   - `skip`: List of tests to skip
   - `enable`: List of tests to enable
   - `ignore_namespace`: List of namespaces to ignore for all checks
+  - `skip_foreign_namespaces`: Whether to skip entities whose IRI does not
+    belong to the namespace of the checked ontology (or, with
+    `--check-imported`, of one of its imported ontologies).  Such entities,
+    e.g. `dcmitype:Text`, are typically only mapped to and not described by
+    the ontology.  Sub-namespaces (like `<base>/child#`) are considered to
+    belong to the namespace.  Default: `true`.  Can be overridden with the
+    `--skip-foreign-namespaces` and `--no-skip-foreign-namespaces` options.
   - `<test_name>`: A name of a test. Recognised nested keywords are:
     - `exceptions`: List of entities in the ontology to skip. Should be written
       as `<ns0>.<name>`, where `<ns0>` is the last component of the base IRI

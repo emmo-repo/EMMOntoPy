@@ -421,3 +421,191 @@ def test_unique_labels(tmp_path) -> None:
         labels=("label",),
         skipmodules=("schema.org",),
     )
+
+
+def test_skip_foreign_namespaces(tmp_path) -> None:
+    """Check that entities from foreign namespaces are skipped by default."""
+    from emmopy import emmocheck as emmocheck_module
+    from ontopy.testutils import get_tool_module
+
+    emmocheck = get_tool_module("emmocheck")
+
+    def run_emmocheck(args):
+        emmocheck_module.TestEMMOConventions.config = {}
+        return emmocheck.main(args)
+
+    ontofile = tmp_path / "foreign_namespace.ttl"
+    ontofile.write_text(
+        """@prefix : <http://example.org/test#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<http://example.org/test> a owl:Ontology .
+
+:GoodClass a owl:Class ;
+    rdfs:label "GoodClass"@en .
+
+<http://example.org/test/child#GoodChild> a owl:Class ;
+    rdfs:label "GoodChild"@en .
+
+<http://example.org/foreign#badclass> a owl:Class ;
+    rdfs:label "bad class"@en .
+""",
+        encoding="utf-8",
+    )
+    skipall = tmp_path / "skipall.yml"
+    skipall.write_text("skip:\n  - test_*\n", encoding="utf-8")
+    args = ["--enable=test_class_label", str(ontofile)]
+
+    assert run_emmocheck(["-c", str(skipall), *args]) == 0
+    assert (
+        run_emmocheck(
+            ["-c", str(skipall), "--no-skip-foreign-namespaces"] + args
+        )
+        == 1
+    )
+
+    configfile = tmp_path / "emmocheck.yml"
+    configfile.write_text(
+        "skip:\n  - test_*\nskip_foreign_namespaces: false\n",
+        encoding="utf-8",
+    )
+    assert run_emmocheck(["-c", str(configfile), *args]) == 1
+    assert (
+        run_emmocheck(
+            ["-c", str(configfile), "--skip-foreign-namespaces"] + args
+        )
+        == 0
+    )
+
+
+def test_skip_foreign_namespaces_check_imported(tmp_path) -> None:
+    """Check that namespaces of imported ontologies are not considered
+    foreign with --check-imported."""
+    from emmopy import emmocheck as emmocheck_module
+    from ontopy.testutils import get_tool_module
+
+    emmocheck = get_tool_module("emmocheck")
+
+    def run_emmocheck(args):
+        emmocheck_module.TestEMMOConventions.config = {}
+        return emmocheck.main(args)
+
+    (tmp_path / "main.ttl").write_text(
+        """@prefix : <http://example.org/main#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<http://example.org/main> a owl:Ontology ;
+    owl:imports <http://example.org/sub> .
+
+:GoodClass a owl:Class ;
+    rdfs:label "GoodClass"@en .
+
+<http://example.org/foreign#badclass> a owl:Class ;
+    rdfs:label "bad class"@en .
+""",
+        encoding="utf-8",
+    )
+    (tmp_path / "sub.ttl").write_text(
+        """@prefix : <http://example.org/sub#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<http://example.org/sub> a owl:Ontology .
+
+:SubClass a owl:Class ;
+    rdfs:label "SubClass"@en .
+""",
+        encoding="utf-8",
+    )
+    (tmp_path / "catalog-v001.xml").write_text(
+        """<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<catalog prefer="public" xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
+  <uri name="http://example.org/sub" uri="sub.ttl"/>
+</catalog>
+""",
+        encoding="utf-8",
+    )
+    configfile = tmp_path / "emmocheck.yml"
+    configfile.write_text("skip:\n  - test_*\n", encoding="utf-8")
+    args = [
+        "-c",
+        str(configfile),
+        "--local",
+        "--check-imported",
+        "--enable=test_class_label",
+        str(tmp_path / "main.ttl"),
+    ]
+
+    # The foreign class is skipped, while the imported class is checked
+    assert run_emmocheck(args) == 0
+    assert emmocheck_module.TestEMMOConventions.own_namespaces == (
+        "http://example.org/main",
+        "http://example.org/sub",
+    )
+    assert run_emmocheck(["--no-skip-foreign-namespaces", *args]) == 1
+
+
+def test_is_foreign_entity() -> None:
+    """Check corner cases of TestEMMOConventions.is_foreign_entity()."""
+    from types import SimpleNamespace
+
+    from emmopy.emmocheck import TestEMMOConventions
+
+    class Checker(TestEMMOConventions):
+        """Test case with custom namespaces."""
+
+        def runTest(self):  # pylint: disable=invalid-name
+            """Dummy test."""
+
+    checker = Checker()
+    entity = SimpleNamespace(iri="http://example.org/other#A")
+
+    checker.own_namespaces = ()
+    assert not checker.is_foreign_entity(entity)
+
+    checker.own_namespaces = ("http://example.org/test",)
+    assert not checker.is_foreign_entity(SimpleNamespace())  # no iri
+    assert checker.is_foreign_entity(entity)
+    assert checker.is_foreign_entity(
+        SimpleNamespace(iri="http://example.org/testing#A")
+    )
+    assert not checker.is_foreign_entity(
+        SimpleNamespace(iri="http://example.org/test#A")
+    )
+    assert not checker.is_foreign_entity(
+        SimpleNamespace(iri="http://example.org/test/child#A")
+    )
+
+
+def test_invalid_ignore_namespace_config(tmp_path) -> None:
+    """Check that an invalid `ignore_namespace` config value is ignored."""
+    from emmopy import emmocheck as emmocheck_module
+    from ontopy.testutils import get_tool_module
+
+    emmocheck = get_tool_module("emmocheck")
+    emmocheck_module.TestEMMOConventions.config = {}
+
+    ontofile = tmp_path / "onto.ttl"
+    ontofile.write_text(
+        """@prefix : <http://example.org/test#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<http://example.org/test> a owl:Ontology .
+
+:GoodClass a owl:Class ;
+    rdfs:label "GoodClass"@en .
+""",
+        encoding="utf-8",
+    )
+    configfile = tmp_path / "emmocheck.yml"
+    configfile.write_text(
+        "skip:\n  - test_*\nignore_namespace: 42\n", encoding="utf-8"
+    )
+    status = emmocheck.main(
+        ["-c", str(configfile), "--enable=test_class_label", str(ontofile)]
+    )
+    assert status == 0
+    assert emmocheck_module.TestEMMOConventions.ignore_namespace == []
