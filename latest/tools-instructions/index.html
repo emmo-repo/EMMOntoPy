@@ -792,6 +792,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ontokit-bumpversion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ontokit bumpversion
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#local-testing-of-ontokit" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2100,6 +2111,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../api_reference/ontopy/ontokit/bumpversion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    bumpversion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api_reference/ontopy/ontokit/config/" class="md-nav__link">
         
   
@@ -2722,6 +2761,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ontokit-bumpversion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ontokit bumpversion
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#local-testing-of-ontokit" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3185,7 +3235,7 @@ changes that are not completely backwards compatible may occur.</p>
 <div class="highlight"><pre><span></span><code><span class="go">ontokit --help # will give info on available subcommands</span>
 <span class="go">ontokit subcommand --help  # info on the chosen subcommand</span>
 </code></pre></div>
-<p>Currently, there are three subcommands that have been developed: <code>setup</code>, <code>docs</code> and <code>context</code>.</p>
+<p>Currently, there are four subcommands that have been developed: <code>setup</code>, <code>docs</code>, <code>context</code> and <code>bumpversion</code>.</p>
 <h3 id="ontokit-setup">ontokit setup<a class="headerlink" href="#ontokit-setup" title="Permanent link">&para;</a></h3>
 <p><code>ontokit setup</code> will setup .github workflows and create an <code>.ontokit_conf.yaml</code> file in the
 root of you repository. You should open, inspect and update this file once you have created it.</p>
@@ -3237,6 +3287,49 @@ with one of the given values.</p>
 (Note that the <code>--include-namespace</code> argument may be provided multiple times to include multiple namespaces.)</p>
 <div class="highlight"><pre><span></span><code><span class="go">ontokit context tests/testonto/ani.ttl context.json --include-imported --include-namespace https://w3id.org/emmo/domain/animal#</span>
 </code></pre></div>
+<h3 id="ontokit-bumpversion">ontokit bumpversion<a class="headerlink" href="#ontokit-bumpversion" title="Permanent link">&para;</a></h3>
+<p><code>ontokit bumpversion</code> bumps the version number of the ontology in a repository.</p>
+<div class="highlight"><pre><span></span><code><span class="go">ontokit bumpversion 1.0.2 --dry-run   # Show which files would be changed</span>
+<span class="go">ontokit bumpversion 1.0.2</span>
+</code></pre></div>
+<p>It works in three steps:</p>
+<ol>
+<li><strong>Find the files.</strong> All <code>.ttl</code> and <code>catalog-v001.xml</code> files in the repository,
+   except in hidden directories and in <code>build</code>, <code>dist</code>, <code>public</code>, <code>site</code>, <code>venv</code>
+   and <code>node_modules</code>.</li>
+<li><strong>Find the current version and the base IRIs.</strong> The current version is read
+   from <code>owl:versionInfo</code> in the Turtle files. The base IRIs are read from
+   <code>owl:versionIRI</code>: the base IRI is the part before the version number, e.g.
+   <code>https://w3id.org/emmo/domain/animal</code> for
+   <code>https://w3id.org/emmo/domain/animal/1.0.1/vertebrates</code>.</li>
+<li><strong>Update the files.</strong><ul>
+<li>In all files, IRIs of the form <code>&lt;base IRI&gt;/&lt;old version&gt;...</code> get the new
+  version. This updates version IRIs, imports and catalog entries, while
+  imports of other ontologies (like <code>https://w3id.org/emmo/1.0.1</code>) are left
+  unchanged.</li>
+<li>In Turtle files whose <code>owl:versionIRI</code> starts with a base IRI, i.e. the
+  modules of the ontology, <code>owl:versionInfo</code> is set to the new version and
+  <code>owl:priorVersion</code> to the old version.</li>
+</ul>
+</li>
+</ol>
+<p>Use the options when step 2 gives the wrong result:</p>
+<ul>
+<li><code>--old-version VERSION</code> (<code>-o</code>): Needed if the Turtle files have different
+  <code>owl:versionInfo</code>.</li>
+<li><code>--iri IRI</code> (<code>-i</code>): Needed if the repository contains a copy of another
+  ontology with the same version number. For example, a domain ontology at
+  version 1.0.1 with a local copy of EMMO 1.0.1 would get both
+  <code>https://w3id.org/emmo/domain/animal</code> and <code>https://w3id.org/emmo</code> as base
+  IRIs, and the EMMO files would be bumped too. Give
+  <code>--iri https://w3id.org/emmo/domain/animal</code> to avoid this. May be repeated.</li>
+<li><code>--root PATH</code> (<code>-r</code>): Repository root. Default is the root of the current git
+  repository.</li>
+<li><code>--dry-run</code> (<code>-n</code>): Only show which files would be changed.</li>
+</ul>
+<p>The files are updated line by line with regular expressions, which keeps their
+formatting. Hence, <code>owl:priorVersion</code> must be on the same line as its value.
+Review the changes with <code>git diff</code> before committing.</p>
 <h3 id="local-testing-of-ontokit">local testing of ontokit<a class="headerlink" href="#local-testing-of-ontokit" title="Permanent link">&para;</a></h3>
 <p>For local testing of ontology reference-document generation (used by
 <code>ontodoc_rst</code> / <code>ontokit</code>), see the focused pytest command in
