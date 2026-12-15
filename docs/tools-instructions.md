@@ -62,6 +62,11 @@ optional arguments:
   --ignore-namespace, -n
                         Namespace to be ignored. Can be given multiple times.
                         This namespace will be ignored in all tests.
+  --skip-foreign-namespaces
+                        Skip entities whose IRI does not belong to the
+                        namespace of the checked ontology (default).
+  --no-skip-foreign-namespaces
+                        Also check entities from foreign namespaces.
 ```
 
 ### Examples
@@ -83,6 +88,13 @@ The following keywords are recognised in the YAML file:
   - `skip`: List of tests to skip
   - `enable`: List of tests to enable
   - `ignore_namespace`: List of namespaces to ignore for all checks
+  - `skip_foreign_namespaces`: Whether to skip entities whose IRI does not
+    belong to the namespace of the checked ontology (or, with
+    `--check-imported`, of one of its imported ontologies).  Such entities,
+    e.g. `dcmitype:Text`, are typically only mapped to and not described by
+    the ontology.  Sub-namespaces (like `<base>/child#`) are considered to
+    belong to the namespace.  Default: `true`.  Can be overridden with the
+    `--skip-foreign-namespaces` and `--no-skip-foreign-namespaces` options.
   - `<test_name>`: A name of a test. Recognised nested keywords are:
     - `exceptions`: List of entities in the ontology to skip. Should be written
       as `<ns0>.<name>`, where `<ns0>` is the last component of the base IRI
@@ -522,7 +534,7 @@ ontokit --help # will give info on available subcommands
 ontokit subcommand --help  # info on the chosen subcommand
 ```
 
-Currently, there are three subcommands that have been developed: `setup`, `docs` and `context`.
+Currently, there are four subcommands that have been developed: `setup`, `docs`, `context` and `bumpversion`.
 
 ### ontokit setup
 
@@ -597,6 +609,52 @@ Generate context including imported ontologies, but keep only terms in the anima
 ```console
 ontokit context tests/testonto/ani.ttl context.json --include-imported --include-namespace https://w3id.org/emmo/domain/animal#
 ```
+
+### ontokit bumpversion
+
+`ontokit bumpversion` bumps the version number of the ontology in a repository.
+
+```console
+ontokit bumpversion 1.0.2 --dry-run   # Show which files would be changed
+ontokit bumpversion 1.0.2
+```
+
+It works in three steps:
+
+1. **Find the files.** All `.ttl` and `catalog-v001.xml` files in the repository,
+   except in hidden directories and in `build`, `dist`, `public`, `site`, `venv`
+   and `node_modules`.
+2. **Find the current version and the base IRIs.** The current version is read
+   from `owl:versionInfo` in the Turtle files. The base IRIs are read from
+   `owl:versionIRI`: the base IRI is the part before the version number, e.g.
+   `https://w3id.org/emmo/domain/animal` for
+   `https://w3id.org/emmo/domain/animal/1.0.1/vertebrates`.
+3. **Update the files.**
+    - In all files, IRIs of the form `<base IRI>/<old version>...` get the new
+      version. This updates version IRIs, imports and catalog entries, while
+      imports of other ontologies (like `https://w3id.org/emmo/1.0.1`) are left
+      unchanged.
+    - In Turtle files whose `owl:versionIRI` starts with a base IRI, i.e. the
+      modules of the ontology, `owl:versionInfo` is set to the new version and
+      `owl:priorVersion` to the old version.
+
+Use the options when step 2 gives the wrong result:
+
+- `--old-version VERSION` (`-o`): Needed if the Turtle files have different
+  `owl:versionInfo`.
+- `--iri IRI` (`-i`): Needed if the repository contains a copy of another
+  ontology with the same version number. For example, a domain ontology at
+  version 1.0.1 with a local copy of EMMO 1.0.1 would get both
+  `https://w3id.org/emmo/domain/animal` and `https://w3id.org/emmo` as base
+  IRIs, and the EMMO files would be bumped too. Give
+  `--iri https://w3id.org/emmo/domain/animal` to avoid this. May be repeated.
+- `--root PATH` (`-r`): Repository root. Default is the root of the current git
+  repository.
+- `--dry-run` (`-n`): Only show which files would be changed.
+
+The files are updated line by line with regular expressions, which keeps their
+formatting. Hence, `owl:priorVersion` must be on the same line as its value.
+Review the changes with `git diff` before committing.
 
 ### local testing of ontokit
 

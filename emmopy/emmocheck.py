@@ -9,6 +9,13 @@ Toplevel keywords in the YAML file:
 
   - `skip`: List of tests to skip
   - `enable`: List of tests to enable
+  - `ignore_namespace`: List of namespaces to ignore for all checks
+  - `skip_foreign_namespaces`: Whether to skip entities whose IRI does not
+    belong to the namespace of the checked ontology (or, with
+    --check-imported, of one of its imported ontologies).  Such entities,
+    e.g. `dcmitype:Text`, are typically only mapped to and not described by
+    the ontology.  Sub-namespaces (like `<base>/child#`) are considered to
+    belong to the namespace.  Default: true.
   - `<test_name>`: A name of a test. Recognised nested keywords are:
     - `exceptions`: List of entities in the ontology to skip. Should be written
       as `<ns0>.<name>`, where `<ns0>` is the last component of the base IRI
@@ -197,6 +204,8 @@ class TestEMMOConventions(unittest.TestCase):
     # Maps IRIs of undeclared properties to the subjects using them.
     # Set by main(). If None, it is computed by test_undeclared_properties.
     undeclared_properties = None
+    skip_foreign_namespaces = True
+    own_namespaces = ()  # base IRIs (without trailing #/) of checked ontologies
 
     def get_config(self, string, default=None):
         """Returns the configuration specified by `string`.
@@ -243,8 +252,25 @@ class TestEMMOConventions(unittest.TestCase):
             ),
         )
 
+    def is_foreign_entity(self, entity):
+        """Return whether `entity` does not belong to the namespace of any of
+        the checked ontologies (see `own_namespaces`)."""
+        entity_iri = getattr(entity, "iri", None)
+        if entity_iri is None or not self.own_namespaces:
+            return False
+        for base in self.own_namespaces:
+            # An exact match is the IRI of the ontology itself
+            if entity_iri.startswith(base) and entity_iri[
+                len(base) : len(base) + 1
+            ] in ("", "#", "/"):
+                return False
+        return True
+
     def should_skip_entity(self, entity):
         """Return whether an entity should be ignored because of namespace."""
+        if self.skip_foreign_namespaces and self.is_foreign_entity(entity):
+            return True
+
         if not self.ignore_namespace:
             return False
 
@@ -1351,6 +1377,24 @@ def main(
         default=[],
         help="Namespace to be ignored. Can be given multiple times",
     )
+    parser.add_argument(
+        "--skip-foreign-namespaces",
+        dest="skip_foreign_namespaces",
+        action="store_true",
+        default=None,
+        help=(
+            "Skip entities whose IRI does not belong to the namespace of the "
+            "checked ontology (or of its imported ontologies, with "
+            "--check-imported).  This is the default, unless disabled with "
+            "`skip_foreign_namespaces: false` in the config file."
+        ),
+    )
+    parser.add_argument(
+        "--no-skip-foreign-namespaces",
+        dest="skip_foreign_namespaces",
+        action="store_false",
+        help="Also check entities from foreign namespaces.",
+    )
 
     # Options to pass forward to unittest
     parser.add_argument(
@@ -1434,6 +1478,21 @@ def main(
     elif not isinstance(config_ignore_namespace, (list, tuple)):
         config_ignore_namespace = []
 
+    skip_foreign_namespaces = args.skip_foreign_namespaces
+    if skip_foreign_namespaces is None:
+        skip_foreign_namespaces = bool(
+            TestEMMOConventions.config.get("skip_foreign_namespaces", True)
+        )
+
+    checked_ontologies = [onto]
+    if args.check_imported:
+        checked_ontologies.extend(onto.get_imported_ontologies(recursive=True))
+    own_namespaces = tuple(
+        dict.fromkeys(
+            o.base_iri.rstrip("#/") for o in checked_ontologies if o.base_iri
+        )
+    )
+
     # Find undeclared properties and declare them in memory, such that
     # the checks can use them. They are reported by
     # test_undeclared_properties.
@@ -1444,6 +1503,8 @@ def main(
     # Store settings TestEMMOConventions
     TestEMMOConventions.onto = onto
     TestEMMOConventions.check_imported = args.check_imported
+    TestEMMOConventions.skip_foreign_namespaces = skip_foreign_namespaces
+    TestEMMOConventions.own_namespaces = own_namespaces
     TestEMMOConventions.ignore_namespace = list(
         dict.fromkeys(
             [*TestEMMOConventions.ignore_namespace, *config_ignore_namespace]
