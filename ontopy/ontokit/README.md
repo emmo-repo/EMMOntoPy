@@ -204,3 +204,20 @@ Notes on running `ontokit docs`:
   The previous singular `ontology_file` key is still accepted for
   compatibility, but is deprecated. Replace it with a one-item
   `ontology_files` list; using the old key emits a `DeprecationWarning`.
+
+Notes on running `ontokit bumpversion`:
+
+* `ontokit bumpversion NEW_VERSION` updates the version IRIs, imports,
+  `owl:versionInfo` and `owl:priorVersion` in all Turtle files and
+  `catalog-v001.xml` files in the repository.  See the `ontokit` section of
+  `docs/tools-instructions.md` for a description of what is changed.
+
+* The current version and the base IRIs of the ontology are inferred from
+  `owl:versionInfo` and `owl:versionIRI`.  Only IRIs starting with a base IRI
+  are changed, which prevents imports of other ontologies from being changed.
+  Use `--old-version` and `--iri` when they cannot be inferred.
+
+* The substitutions are made line by line with regular expressions, not by
+  parsing the ontology.  This keeps the formatting and comments of the files
+  unchanged, but requires e.g. that `owl:priorVersion` is on the same line as
+  its value.  Use `--dry-run` and `git diff` to check the result.
