@@ -3,6 +3,7 @@ name: Deploy on GitHub Pages
 # Only run this workflow on push to a release branch or master
 #on: push
 on:
+  workflow_dispatch:
   push:
     branches:
       - '[0-9]+.[0-9]+.[0-9]+'
