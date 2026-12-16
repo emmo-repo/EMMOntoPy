@@ -1046,6 +1046,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#emmopy.emmocheck.TestEMMOConventions.missing_annotation_msg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        missing_annotation_msg()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#emmopy.emmocheck.TestEMMOConventions.should_skip_entity" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1256,6 +1267,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#emmopy.emmocheck.TestSyntacticEMMOConventions.test_undeclared_properties" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        test_undeclared_properties()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#emmopy.emmocheck.TestSyntacticEMMOConventions.test_unique_labels" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1268,6 +1290,50 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#emmopy.emmocheck.declare_annotation_properties" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        declare_annotation_properties()
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#emmopy.emmocheck.find_undeclared_properties" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        find_undeclared_properties()
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#emmopy.emmocheck.fmt_literal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fmt_literal()
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#emmopy.emmocheck.format_issue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        format_issue()
+      
+    </span>
+  </a>
   
 </li>
       
@@ -2142,6 +2208,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#emmopy.emmocheck.TestEMMOConventions.missing_annotation_msg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        missing_annotation_msg()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#emmopy.emmocheck.TestEMMOConventions.should_skip_entity" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2352,6 +2429,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#emmopy.emmocheck.TestSyntacticEMMOConventions.test_undeclared_properties" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        test_undeclared_properties()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#emmopy.emmocheck.TestSyntacticEMMOConventions.test_unique_labels" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2364,6 +2452,50 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#emmopy.emmocheck.declare_annotation_properties" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        declare_annotation_properties()
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#emmopy.emmocheck.find_undeclared_properties" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        find_undeclared_properties()
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#emmopy.emmocheck.fmt_literal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fmt_literal()
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#emmopy.emmocheck.format_issue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        format_issue()
+      
+    </span>
+  </a>
   
 </li>
       
@@ -2467,6 +2599,9 @@ enable:
 
 
 
+
+
+
   <div class="doc doc-object doc-class">
 
 
@@ -2490,6 +2625,9 @@ TestEMMOConventions        </code>
 
     <span class="n">config</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># configurations</span>
     <span class="n">ignore_namespace</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="c1"># Maps IRIs of undeclared properties to the subjects using them.</span>
+    <span class="c1"># Set by main(). If None, it is computed by test_undeclared_properties.</span>
+    <span class="n">undeclared_properties</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">skip_foreign_namespaces</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="n">own_namespaces</span> <span class="o">=</span> <span class="p">()</span>  <span class="c1"># base IRIs (without trailing #/) of checked ontologies</span>
 
@@ -2510,6 +2648,34 @@ TestEMMOConventions        </code>
             <span class="k">return</span> <span class="n">default</span>
         <span class="k">return</span> <span class="n">result</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">missing_annotation_msg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">names</span><span class="p">,</span> <span class="n">testname</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return a failure message for when none of the annotation</span>
+<span class="sd">        properties in `names` are declared in the ontology or its imports.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            names: Python names of the annotation properties looked for.</span>
+<span class="sd">            testname: Name of the test that failed.</span>
+<span class="sd">        """</span>
+        <span class="c1"># pylint: disable=protected-access</span>
+        <span class="n">imported</span> <span class="o">=</span> <span class="p">[</span><span class="n">o</span><span class="o">.</span><span class="n">base_iri</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">onto</span><span class="o">.</span><span class="n">get_imported_ontologies</span><span class="p">(</span><span class="kc">True</span><span class="p">)]</span>
+        <span class="n">known</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+            <span class="n">name</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">prop</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">onto</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">_props</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prop</span><span class="p">,</span> <span class="n">owlready2</span><span class="o">.</span><span class="n">AnnotationPropertyClass</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">format_issue</span><span class="p">(</span>
+            <span class="n">entity</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">onto</span><span class="o">.</span><span class="n">base_iri</span><span class="si">}</span><span class="s2"> (ontology)"</span><span class="p">,</span>
+            <span class="n">prop</span><span class="o">=</span><span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">names</span><span class="p">),</span>
+            <span class="n">problem</span><span class="o">=</span><span class="s2">"annotation property neither used nor declared in "</span>
+            <span class="s2">"ontology or imports"</span><span class="p">,</span>
+            <span class="n">imported</span><span class="o">=</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">imported</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"none"</span><span class="p">,</span>
+            <span class="n">known</span><span class="o">=</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">known</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"none"</span><span class="p">,</span>
+            <span class="n">fix</span><span class="o">=</span><span class="p">(</span>
+                <span class="s2">"use it, import an ontology that declares it, "</span>
+                <span class="sa">f</span><span class="s2">"or skip </span><span class="si">{</span><span class="n">testname</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">is_foreign_entity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">entity</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Return whether `entity` does not belong to the namespace of any of</span>
 <span class="sd">        the checked ontologies (see `own_namespaces`)."""</span>
@@ -2517,9 +2683,10 @@ TestEMMOConventions        </code>
         <span class="k">if</span> <span class="n">entity_iri</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">own_namespaces</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">False</span>
         <span class="k">for</span> <span class="n">base</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">own_namespaces</span><span class="p">:</span>
+            <span class="c1"># An exact match is the IRI of the ontology itself</span>
             <span class="k">if</span> <span class="n">entity_iri</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">base</span><span class="p">)</span> <span class="ow">and</span> <span class="n">entity_iri</span><span class="p">[</span>
                 <span class="nb">len</span><span class="p">(</span><span class="n">base</span><span class="p">)</span> <span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">base</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
-            <span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"#"</span><span class="p">,</span> <span class="s2">"/"</span><span class="p">):</span>
+            <span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"#"</span><span class="p">,</span> <span class="s2">"/"</span><span class="p">):</span>
                 <span class="k">return</span> <span class="kc">False</span>
         <span class="k">return</span> <span class="kc">True</span>
 
@@ -2562,6 +2729,7 @@ TestEMMOConventions        </code>
 
 
   <div class="doc doc-children">
+
 
 
 
@@ -2643,11 +2811,89 @@ the checked ontologies (see <code>own_namespaces</code>).</p>
     <span class="k">if</span> <span class="n">entity_iri</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">own_namespaces</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">False</span>
     <span class="k">for</span> <span class="n">base</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">own_namespaces</span><span class="p">:</span>
+        <span class="c1"># An exact match is the IRI of the ontology itself</span>
         <span class="k">if</span> <span class="n">entity_iri</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">base</span><span class="p">)</span> <span class="ow">and</span> <span class="n">entity_iri</span><span class="p">[</span>
             <span class="nb">len</span><span class="p">(</span><span class="n">base</span><span class="p">)</span> <span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">base</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
-        <span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"#"</span><span class="p">,</span> <span class="s2">"/"</span><span class="p">):</span>
+        <span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"#"</span><span class="p">,</span> <span class="s2">"/"</span><span class="p">):</span>
             <span class="k">return</span> <span class="kc">False</span>
     <span class="k">return</span> <span class="kc">True</span>
+</code></pre></div>
+        </details>
+    </div>
+
+  </div>
+
+
+
+  <div class="doc doc-object doc-method">
+
+
+
+<h3 id="emmopy.emmocheck.TestEMMOConventions.missing_annotation_msg" class="doc doc-heading">
+<code class="highlight language-python"><span class="n">missing_annotation_msg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">names</span><span class="p">,</span> <span class="n">testname</span><span class="p">)</span></code>
+
+
+<a href="#emmopy.emmocheck.TestEMMOConventions.missing_annotation_msg" class="headerlink" title="Permanent link">&para;</a></h3>
+
+    <div class="doc doc-contents ">
+
+      <p>Return a failure message for when none of the annotation
+properties in <code>names</code> are declared in the ontology or its imports.</p>
+
+<p><strong>Parameters:</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Type</th>
+      <th>Description</th>
+      <th>Default</th>
+    </tr>
+  </thead>
+  <tbody>
+      <tr>
+        <td><code>names</code></td>
+        <td></td>
+        <td><p>Python names of the annotation properties looked for.</p></td>
+        <td><em>required</em></td>
+      </tr>
+      <tr>
+        <td><code>testname</code></td>
+        <td></td>
+        <td><p>Name of the test that failed.</p></td>
+        <td><em>required</em></td>
+      </tr>
+  </tbody>
+</table>
+        <details class="quote">
+          <summary>Source code in <code>emmopy/emmocheck.py</code></summary>
+          <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">missing_annotation_msg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">names</span><span class="p">,</span> <span class="n">testname</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a failure message for when none of the annotation</span>
+<span class="sd">    properties in `names` are declared in the ontology or its imports.</span>
+
+<span class="sd">    Arguments:</span>
+<span class="sd">        names: Python names of the annotation properties looked for.</span>
+<span class="sd">        testname: Name of the test that failed.</span>
+<span class="sd">    """</span>
+    <span class="c1"># pylint: disable=protected-access</span>
+    <span class="n">imported</span> <span class="o">=</span> <span class="p">[</span><span class="n">o</span><span class="o">.</span><span class="n">base_iri</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">onto</span><span class="o">.</span><span class="n">get_imported_ontologies</span><span class="p">(</span><span class="kc">True</span><span class="p">)]</span>
+    <span class="n">known</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+        <span class="n">name</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">prop</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">onto</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">_props</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prop</span><span class="p">,</span> <span class="n">owlready2</span><span class="o">.</span><span class="n">AnnotationPropertyClass</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">format_issue</span><span class="p">(</span>
+        <span class="n">entity</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">onto</span><span class="o">.</span><span class="n">base_iri</span><span class="si">}</span><span class="s2"> (ontology)"</span><span class="p">,</span>
+        <span class="n">prop</span><span class="o">=</span><span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">names</span><span class="p">),</span>
+        <span class="n">problem</span><span class="o">=</span><span class="s2">"annotation property neither used nor declared in "</span>
+        <span class="s2">"ontology or imports"</span><span class="p">,</span>
+        <span class="n">imported</span><span class="o">=</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">imported</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"none"</span><span class="p">,</span>
+        <span class="n">known</span><span class="o">=</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">known</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"none"</span><span class="p">,</span>
+        <span class="n">fix</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"use it, import an ontology that declares it, "</span>
+            <span class="sa">f</span><span class="s2">"or skip </span><span class="si">{</span><span class="n">testname</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">),</span>
+    <span class="p">)</span>
 </code></pre></div>
         </details>
     </div>
@@ -2781,8 +3027,10 @@ TestFunctionalEMMOConventions        </code>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">desc</span> <span class="ow">in</span> <span class="n">props</span> <span class="k">for</span> <span class="n">desc</span> <span class="ow">in</span> <span class="n">descriptions</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span>
-                <span class="s2">"ontology has no description (emmo:elucidation, "</span>
-                <span class="s2">"emmo:definition or emmo:conceptualisation)"</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">missing_annotation_msg</span><span class="p">(</span>
+                    <span class="p">[</span><span class="s2">"elucidation"</span><span class="p">,</span> <span class="s2">"definition"</span><span class="p">,</span> <span class="s2">"conceptualisation"</span><span class="p">],</span>
+                    <span class="s2">"test_description"</span><span class="p">,</span>
+                <span class="p">)</span>
             <span class="p">)</span>
 
         <span class="k">for</span> <span class="n">entity</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">onto</span><span class="o">.</span><span class="n">classes</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">check_imported</span><span class="p">):</span>
@@ -2822,59 +3070,30 @@ TestFunctionalEMMOConventions        </code>
 
             <span class="n">label</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">get_label</span><span class="p">(</span><span class="n">entity</span><span class="p">))</span>
             <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">subTest</span><span class="p">(</span><span class="n">entity</span><span class="o">=</span><span class="n">entity</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">):</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">assertTrue</span><span class="p">(</span>
-                    <span class="nb">hasattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"elucidation"</span><span class="p">),</span>
-                    <span class="n">msg</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2"> has no emmo:elucidation"</span><span class="p">,</span>
-                <span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">assertTrue</span><span class="p">(</span>
-                    <span class="nb">hasattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"definition"</span><span class="p">),</span>
-                    <span class="n">msg</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2"> has no emmo:definition"</span><span class="p">,</span>
-                <span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">assertTrue</span><span class="p">(</span>
-                    <span class="nb">hasattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"conceptualisation"</span><span class="p">),</span>
-                    <span class="n">msg</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2"> has no emmo:conceptualisation"</span><span class="p">,</span>
-                <span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">assertTrue</span><span class="p">(</span>
-                    <span class="nb">len</span><span class="p">(</span><span class="n">entity</span><span class="o">.</span><span class="n">elucidation</span><span class="p">)</span>
-                    <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">entity</span><span class="o">.</span><span class="n">definition</span><span class="p">)</span>
-                    <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">entity</span><span class="o">.</span><span class="n">conceptualisation</span><span class="p">)</span>
-                    <span class="o">&gt;=</span> <span class="mi">1</span><span class="p">,</span>
-                    <span class="n">msg</span><span class="o">=</span><span class="s2">"missing description (emmo:elucidation, "</span>
-                    <span class="sa">f</span><span class="s2">"emmo:deinition and/or emmo:conceptualidation): </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">assertTrue</span><span class="p">(</span>
-                    <span class="nb">len</span><span class="p">(</span>
-                        <span class="p">[</span>
-                            <span class="n">s</span>
-                            <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">entity</span><span class="o">.</span><span class="n">elucidation</span>
-                            <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="s2">"lang"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">s</span><span class="o">.</span><span class="n">lang</span> <span class="o">==</span> <span class="s2">"en"</span>
-                        <span class="p">]</span>
+                <span class="n">names</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"elucidation"</span><span class="p">,</span> <span class="s2">"definition"</span><span class="p">,</span> <span class="s2">"conceptualisation"</span><span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">):</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span>
+                        <span class="n">format_issue</span><span class="p">(</span>
+                            <span class="n">entity</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">iri</span><span class="p">,</span>
+                            <span class="n">prop</span><span class="o">=</span><span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">names</span><span class="p">),</span>
+                            <span class="n">problem</span><span class="o">=</span><span class="s2">"missing, expected at least one"</span><span class="p">,</span>
+                        <span class="p">)</span>
                     <span class="p">)</span>
-                    <span class="o">&lt;</span> <span class="mi">2</span><span class="p">,</span>
-                    <span class="n">msg</span><span class="o">=</span><span class="sa">f</span><span class="s2">"more than one emmo:elucidation for </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">assertTrue</span><span class="p">(</span>
-                    <span class="nb">len</span><span class="p">(</span>
-                        <span class="p">[</span>
-                            <span class="n">s</span>
-                            <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">entity</span><span class="o">.</span><span class="n">definition</span>
-                            <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="s2">"lang"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">s</span><span class="o">.</span><span class="n">lang</span> <span class="o">==</span> <span class="s2">"en"</span>
-                        <span class="p">]</span>
-                    <span class="p">)</span>
-                    <span class="o">&lt;</span> <span class="mi">2</span><span class="p">,</span>
-                    <span class="n">msg</span><span class="o">=</span><span class="sa">f</span><span class="s2">"more than one emmo:definition for </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">assertTrue</span><span class="p">(</span>
-                    <span class="nb">len</span><span class="p">(</span>
-                        <span class="p">[</span>
-                            <span class="n">s</span>
-                            <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">entity</span><span class="o">.</span><span class="n">conceptualisation</span>
-                            <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="s2">"lang"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">s</span><span class="o">.</span><span class="n">lang</span> <span class="o">==</span> <span class="s2">"en"</span>
-                        <span class="p">]</span>
-                    <span class="p">)</span>
-                    <span class="o">&lt;</span> <span class="mi">2</span><span class="p">,</span>
-                    <span class="n">msg</span><span class="o">=</span><span class="sa">f</span><span class="s2">"more than one emmo:conceptualisation for </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="p">)</span>
+                <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+                    <span class="n">english</span> <span class="o">=</span> <span class="p">[</span>
+                        <span class="n">s</span>
+                        <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="p">[])</span>
+                        <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="s2">"lang"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">s</span><span class="o">.</span><span class="n">lang</span> <span class="o">==</span> <span class="s2">"en"</span>
+                    <span class="p">]</span>
+                    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">english</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span>
+                            <span class="n">format_issue</span><span class="p">(</span>
+                                <span class="n">entity</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">iri</span><span class="p">,</span>
+                                <span class="n">prop</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
+                                <span class="n">problem</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">english</span><span class="p">)</span><span class="si">}</span><span class="s2"> English values, "</span>
+                                <span class="s2">"expected at most 1"</span><span class="p">,</span>
+                            <span class="p">)</span>
+                        <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">test_unit_dimension</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Check that all measurement units have a physical dimension.</span>
@@ -3409,8 +3628,10 @@ emmo:EMMO_967080e5_2f42_4eb2_a3a9_c58143e835f9" with emmo:elucidation).</p>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">desc</span> <span class="ow">in</span> <span class="n">props</span> <span class="k">for</span> <span class="n">desc</span> <span class="ow">in</span> <span class="n">descriptions</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span>
-            <span class="s2">"ontology has no description (emmo:elucidation, "</span>
-            <span class="s2">"emmo:definition or emmo:conceptualisation)"</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">missing_annotation_msg</span><span class="p">(</span>
+                <span class="p">[</span><span class="s2">"elucidation"</span><span class="p">,</span> <span class="s2">"definition"</span><span class="p">,</span> <span class="s2">"conceptualisation"</span><span class="p">],</span>
+                <span class="s2">"test_description"</span><span class="p">,</span>
+            <span class="p">)</span>
         <span class="p">)</span>
 
     <span class="k">for</span> <span class="n">entity</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">onto</span><span class="o">.</span><span class="n">classes</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">check_imported</span><span class="p">):</span>
@@ -3450,59 +3671,30 @@ emmo:EMMO_967080e5_2f42_4eb2_a3a9_c58143e835f9" with emmo:elucidation).</p>
 
         <span class="n">label</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">get_label</span><span class="p">(</span><span class="n">entity</span><span class="p">))</span>
         <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">subTest</span><span class="p">(</span><span class="n">entity</span><span class="o">=</span><span class="n">entity</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">assertTrue</span><span class="p">(</span>
-                <span class="nb">hasattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"elucidation"</span><span class="p">),</span>
-                <span class="n">msg</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2"> has no emmo:elucidation"</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">assertTrue</span><span class="p">(</span>
-                <span class="nb">hasattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"definition"</span><span class="p">),</span>
-                <span class="n">msg</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2"> has no emmo:definition"</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">assertTrue</span><span class="p">(</span>
-                <span class="nb">hasattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"conceptualisation"</span><span class="p">),</span>
-                <span class="n">msg</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2"> has no emmo:conceptualisation"</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">assertTrue</span><span class="p">(</span>
-                <span class="nb">len</span><span class="p">(</span><span class="n">entity</span><span class="o">.</span><span class="n">elucidation</span><span class="p">)</span>
-                <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">entity</span><span class="o">.</span><span class="n">definition</span><span class="p">)</span>
-                <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">entity</span><span class="o">.</span><span class="n">conceptualisation</span><span class="p">)</span>
-                <span class="o">&gt;=</span> <span class="mi">1</span><span class="p">,</span>
-                <span class="n">msg</span><span class="o">=</span><span class="s2">"missing description (emmo:elucidation, "</span>
-                <span class="sa">f</span><span class="s2">"emmo:deinition and/or emmo:conceptualidation): </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">assertTrue</span><span class="p">(</span>
-                <span class="nb">len</span><span class="p">(</span>
-                    <span class="p">[</span>
-                        <span class="n">s</span>
-                        <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">entity</span><span class="o">.</span><span class="n">elucidation</span>
-                        <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="s2">"lang"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">s</span><span class="o">.</span><span class="n">lang</span> <span class="o">==</span> <span class="s2">"en"</span>
-                    <span class="p">]</span>
+            <span class="n">names</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"elucidation"</span><span class="p">,</span> <span class="s2">"definition"</span><span class="p">,</span> <span class="s2">"conceptualisation"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span>
+                    <span class="n">format_issue</span><span class="p">(</span>
+                        <span class="n">entity</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">iri</span><span class="p">,</span>
+                        <span class="n">prop</span><span class="o">=</span><span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">names</span><span class="p">),</span>
+                        <span class="n">problem</span><span class="o">=</span><span class="s2">"missing, expected at least one"</span><span class="p">,</span>
+                    <span class="p">)</span>
                 <span class="p">)</span>
-                <span class="o">&lt;</span> <span class="mi">2</span><span class="p">,</span>
-                <span class="n">msg</span><span class="o">=</span><span class="sa">f</span><span class="s2">"more than one emmo:elucidation for </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">assertTrue</span><span class="p">(</span>
-                <span class="nb">len</span><span class="p">(</span>
-                    <span class="p">[</span>
-                        <span class="n">s</span>
-                        <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">entity</span><span class="o">.</span><span class="n">definition</span>
-                        <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="s2">"lang"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">s</span><span class="o">.</span><span class="n">lang</span> <span class="o">==</span> <span class="s2">"en"</span>
-                    <span class="p">]</span>
-                <span class="p">)</span>
-                <span class="o">&lt;</span> <span class="mi">2</span><span class="p">,</span>
-                <span class="n">msg</span><span class="o">=</span><span class="sa">f</span><span class="s2">"more than one emmo:definition for </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">assertTrue</span><span class="p">(</span>
-                <span class="nb">len</span><span class="p">(</span>
-                    <span class="p">[</span>
-                        <span class="n">s</span>
-                        <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">entity</span><span class="o">.</span><span class="n">conceptualisation</span>
-                        <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="s2">"lang"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">s</span><span class="o">.</span><span class="n">lang</span> <span class="o">==</span> <span class="s2">"en"</span>
-                    <span class="p">]</span>
-                <span class="p">)</span>
-                <span class="o">&lt;</span> <span class="mi">2</span><span class="p">,</span>
-                <span class="n">msg</span><span class="o">=</span><span class="sa">f</span><span class="s2">"more than one emmo:conceptualisation for </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+                <span class="n">english</span> <span class="o">=</span> <span class="p">[</span>
+                    <span class="n">s</span>
+                    <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="p">[])</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="s2">"lang"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">s</span><span class="o">.</span><span class="n">lang</span> <span class="o">==</span> <span class="s2">"en"</span>
+                <span class="p">]</span>
+                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">english</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span>
+                        <span class="n">format_issue</span><span class="p">(</span>
+                            <span class="n">entity</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">iri</span><span class="p">,</span>
+                            <span class="n">prop</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
+                            <span class="n">problem</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">english</span><span class="p">)</span><span class="si">}</span><span class="s2"> English values, "</span>
+                            <span class="s2">"expected at most 1"</span><span class="p">,</span>
+                        <span class="p">)</span>
+                    <span class="p">)</span>
 </code></pre></div>
         </details>
     </div>
@@ -4209,6 +4401,56 @@ TestSyntacticEMMOConventions        </code>
           <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">TestSyntacticEMMOConventions</span><span class="p">(</span><span class="n">TestEMMOConventions</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Test syntactic EMMO conventions."""</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">test_undeclared_properties</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Check that all used properties are declared.</span>
+
+<span class="sd">        A property, like skos:prefLabel, must be declared, e.g. as an</span>
+<span class="sd">        owl:AnnotationProperty, owl:ObjectProperty or owl:DatatypeProperty,</span>
+<span class="sd">        either in the ontology or in one of its imports.</span>
+
+<span class="sd">        Undeclared properties are declared as annotation properties in</span>
+<span class="sd">        memory before the checks run, so that the other checks still work.</span>
+
+<span class="sd">        Configurations:</span>
+<span class="sd">        - exceptions: IRIs of undeclared properties to ignore.</span>
+<span class="sd">        """</span>
+        <span class="n">exceptions</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">get_config</span><span class="p">(</span><span class="s2">"test_undeclared_properties.exceptions"</span><span class="p">,</span> <span class="p">())</span>
+        <span class="p">)</span>
+        <span class="n">undeclared</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">undeclared_properties</span>
+        <span class="k">if</span> <span class="n">undeclared</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">undeclared</span> <span class="o">=</span> <span class="n">find_undeclared_properties</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">onto</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">check_imported</span>
+            <span class="p">)</span>
+        <span class="n">maxshown</span> <span class="o">=</span> <span class="mi">5</span>
+        <span class="k">for</span> <span class="n">iri</span><span class="p">,</span> <span class="n">subjects</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">undeclared</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+            <span class="k">if</span> <span class="n">iri</span> <span class="ow">in</span> <span class="n">exceptions</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">subjects</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">s</span>
+                <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">subjects</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_skip_entity</span><span class="p">(</span><span class="n">types</span><span class="o">.</span><span class="n">SimpleNamespace</span><span class="p">(</span><span class="n">iri</span><span class="o">=</span><span class="n">s</span><span class="p">))</span>
+            <span class="p">]</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">subjects</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">used_by</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">subjects</span><span class="p">[:</span><span class="n">maxshown</span><span class="p">])</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">subjects</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">maxshown</span><span class="p">:</span>
+                <span class="n">used_by</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" (and </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">subjects</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">maxshown</span><span class="si">}</span><span class="s2"> more)"</span>
+            <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">subTest</span><span class="p">(</span><span class="nb">property</span><span class="o">=</span><span class="n">iri</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span>
+                    <span class="n">format_issue</span><span class="p">(</span>
+                        <span class="n">entity</span><span class="o">=</span><span class="n">iri</span><span class="p">,</span>
+                        <span class="n">prop</span><span class="o">=</span><span class="s2">"rdf:type"</span><span class="p">,</span>
+                        <span class="n">problem</span><span class="o">=</span><span class="s2">"used as a property, but not declared"</span><span class="p">,</span>
+                        <span class="n">used_by</span><span class="o">=</span><span class="n">used_by</span><span class="p">,</span>
+                        <span class="n">fix</span><span class="o">=</span><span class="p">(</span>
+                            <span class="sa">f</span><span class="s2">"declare it, e.g. `&lt;</span><span class="si">{</span><span class="n">iri</span><span class="si">}</span><span class="s2">&gt; a "</span>
+                            <span class="s2">"owl:AnnotationProperty .`, or import an "</span>
+                            <span class="s2">"ontology that declares it"</span>
+                        <span class="p">),</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">test_unique_labels</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Check that configured labels are unique within each namespace.</span>
 
@@ -4233,7 +4475,7 @@ TestSyntacticEMMOConventions        </code>
                 <span class="n">label</span>
                 <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">onto</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">_props</span>  <span class="c1"># pylint: disable=protected-access</span>
             <span class="p">):</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ontology has no </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">missing_annotation_msg</span><span class="p">([</span><span class="n">label</span><span class="p">],</span> <span class="n">testname</span><span class="p">))</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">checker</span><span class="p">(</span><span class="n">onto</span><span class="p">,</span> <span class="n">label</span><span class="p">):</span>
 
@@ -4280,10 +4522,14 @@ TestSyntacticEMMOConventions        </code>
                         <span class="p">)</span>
                         <span class="k">if</span> <span class="n">duplicate_entity</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">same_iri</span><span class="p">:</span>
                             <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span>
-                                <span class="sa">f</span><span class="s2">"Duplicate </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2"> within namespace "</span>
-                                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">onto</span><span class="o">.</span><span class="n">base_iri</span><span class="si">!r}</span><span class="s2">: </span><span class="si">{</span><span class="n">key</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">!r}</span><span class="s2"> "</span>
-                                <span class="sa">f</span><span class="s2">"(lang=</span><span class="si">{</span><span class="n">key</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">!r}</span><span class="s2">) for </span><span class="si">{</span><span class="n">entity_iri</span><span class="si">}</span><span class="s2">, "</span>
-                                <span class="sa">f</span><span class="s2">"already used by </span><span class="si">{</span><span class="n">duplicate_iri</span><span class="si">}</span><span class="s2">."</span>
+                                <span class="n">format_issue</span><span class="p">(</span>
+                                    <span class="n">entity</span><span class="o">=</span><span class="n">entity_iri</span><span class="p">,</span>
+                                    <span class="n">prop</span><span class="o">=</span><span class="n">label</span><span class="p">,</span>
+                                    <span class="n">problem</span><span class="o">=</span><span class="s2">"duplicated value in namespace"</span><span class="p">,</span>
+                                    <span class="n">value</span><span class="o">=</span><span class="n">fmt_literal</span><span class="p">(</span><span class="n">lab</span><span class="p">),</span>
+                                    <span class="n">also_used_by</span><span class="o">=</span><span class="n">duplicate_iri</span><span class="p">,</span>
+                                    <span class="n">namespace</span><span class="o">=</span><span class="n">onto</span><span class="o">.</span><span class="n">base_iri</span><span class="p">,</span>
+                                <span class="p">)</span>
                             <span class="p">)</span>
                     <span class="n">seen</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">entity</span>
 
@@ -4335,10 +4581,31 @@ TestSyntacticEMMOConventions        </code>
                     <span class="n">prefLabels</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">prefLabel</span><span class="p">,</span>
                 <span class="p">):</span>
                     <span class="k">if</span> <span class="ow">not</span> <span class="nb">repr</span><span class="p">(</span><span class="n">entity</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"owl."</span><span class="p">):</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">assertTrue</span><span class="p">(</span><span class="nb">hasattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"prefLabel"</span><span class="p">))</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">entity</span><span class="o">.</span><span class="n">prefLabel</span><span class="p">))</span>
+                        <span class="n">values</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"prefLabel"</span><span class="p">,</span> <span class="p">[]))</span>
+                        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span>
+                                <span class="n">format_issue</span><span class="p">(</span>
+                                    <span class="n">entity</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">iri</span><span class="p">,</span>
+                                    <span class="n">prop</span><span class="o">=</span><span class="s2">"prefLabel"</span><span class="p">,</span>
+                                    <span class="n">problem</span><span class="o">=</span><span class="p">(</span>
+                                        <span class="s2">"missing"</span>
+                                        <span class="k">if</span> <span class="ow">not</span> <span class="n">values</span>
+                                        <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="si">}</span><span class="s2"> values, "</span>
+                                        <span class="s2">"expected exactly 1"</span>
+                                    <span class="p">),</span>
+                                    <span class="n">values</span><span class="o">=</span><span class="p">(</span>
+                                        <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">fmt_literal</span><span class="p">,</span> <span class="n">values</span><span class="p">))</span>
+                                        <span class="k">if</span> <span class="n">values</span>
+                                        <span class="k">else</span> <span class="kc">None</span>
+                                    <span class="p">),</span>
+                                <span class="p">)</span>
+                            <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span><span class="s2">"ontology has no prefLabel"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">missing_annotation_msg</span><span class="p">(</span>
+                    <span class="p">[</span><span class="s2">"prefLabel"</span><span class="p">],</span> <span class="s2">"test_number_of_labels"</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">test_number_of_rdfslabels</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Check that all entities have one and only one rdfs:label.</span>
@@ -4681,10 +4948,31 @@ starts with "owl.".</p>
                 <span class="n">prefLabels</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">prefLabel</span><span class="p">,</span>
             <span class="p">):</span>
                 <span class="k">if</span> <span class="ow">not</span> <span class="nb">repr</span><span class="p">(</span><span class="n">entity</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"owl."</span><span class="p">):</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">assertTrue</span><span class="p">(</span><span class="nb">hasattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"prefLabel"</span><span class="p">))</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">entity</span><span class="o">.</span><span class="n">prefLabel</span><span class="p">))</span>
+                    <span class="n">values</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"prefLabel"</span><span class="p">,</span> <span class="p">[]))</span>
+                    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span>
+                            <span class="n">format_issue</span><span class="p">(</span>
+                                <span class="n">entity</span><span class="o">=</span><span class="n">entity</span><span class="o">.</span><span class="n">iri</span><span class="p">,</span>
+                                <span class="n">prop</span><span class="o">=</span><span class="s2">"prefLabel"</span><span class="p">,</span>
+                                <span class="n">problem</span><span class="o">=</span><span class="p">(</span>
+                                    <span class="s2">"missing"</span>
+                                    <span class="k">if</span> <span class="ow">not</span> <span class="n">values</span>
+                                    <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="si">}</span><span class="s2"> values, "</span>
+                                    <span class="s2">"expected exactly 1"</span>
+                                <span class="p">),</span>
+                                <span class="n">values</span><span class="o">=</span><span class="p">(</span>
+                                    <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">fmt_literal</span><span class="p">,</span> <span class="n">values</span><span class="p">))</span>
+                                    <span class="k">if</span> <span class="n">values</span>
+                                    <span class="k">else</span> <span class="kc">None</span>
+                                <span class="p">),</span>
+                            <span class="p">)</span>
+                        <span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span><span class="s2">"ontology has no prefLabel"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">missing_annotation_msg</span><span class="p">(</span>
+                <span class="p">[</span><span class="s2">"prefLabel"</span><span class="p">],</span> <span class="s2">"test_number_of_labels"</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
 </code></pre></div>
         </details>
     </div>
@@ -4884,6 +5172,86 @@ upper case letter.</p>
 
 
 
+<h3 id="emmopy.emmocheck.TestSyntacticEMMOConventions.test_undeclared_properties" class="doc doc-heading">
+<code class="highlight language-python"><span class="n">test_undeclared_properties</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></code>
+
+
+<a href="#emmopy.emmocheck.TestSyntacticEMMOConventions.test_undeclared_properties" class="headerlink" title="Permanent link">&para;</a></h3>
+
+    <div class="doc doc-contents ">
+
+      <p>Check that all used properties are declared.</p>
+<p>A property, like skos:prefLabel, must be declared, e.g. as an
+owl:AnnotationProperty, owl:ObjectProperty or owl:DatatypeProperty,
+either in the ontology or in one of its imports.</p>
+<p>Undeclared properties are declared as annotation properties in
+memory before the checks run, so that the other checks still work.</p>
+<p>Configurations:
+- exceptions: IRIs of undeclared properties to ignore.</p>
+
+        <details class="quote">
+          <summary>Source code in <code>emmopy/emmocheck.py</code></summary>
+          <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_undeclared_properties</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Check that all used properties are declared.</span>
+
+<span class="sd">    A property, like skos:prefLabel, must be declared, e.g. as an</span>
+<span class="sd">    owl:AnnotationProperty, owl:ObjectProperty or owl:DatatypeProperty,</span>
+<span class="sd">    either in the ontology or in one of its imports.</span>
+
+<span class="sd">    Undeclared properties are declared as annotation properties in</span>
+<span class="sd">    memory before the checks run, so that the other checks still work.</span>
+
+<span class="sd">    Configurations:</span>
+<span class="sd">    - exceptions: IRIs of undeclared properties to ignore.</span>
+<span class="sd">    """</span>
+    <span class="n">exceptions</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">get_config</span><span class="p">(</span><span class="s2">"test_undeclared_properties.exceptions"</span><span class="p">,</span> <span class="p">())</span>
+    <span class="p">)</span>
+    <span class="n">undeclared</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">undeclared_properties</span>
+    <span class="k">if</span> <span class="n">undeclared</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">undeclared</span> <span class="o">=</span> <span class="n">find_undeclared_properties</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">onto</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">check_imported</span>
+        <span class="p">)</span>
+    <span class="n">maxshown</span> <span class="o">=</span> <span class="mi">5</span>
+    <span class="k">for</span> <span class="n">iri</span><span class="p">,</span> <span class="n">subjects</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">undeclared</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+        <span class="k">if</span> <span class="n">iri</span> <span class="ow">in</span> <span class="n">exceptions</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">subjects</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">s</span>
+            <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">subjects</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_skip_entity</span><span class="p">(</span><span class="n">types</span><span class="o">.</span><span class="n">SimpleNamespace</span><span class="p">(</span><span class="n">iri</span><span class="o">=</span><span class="n">s</span><span class="p">))</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">subjects</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">used_by</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">subjects</span><span class="p">[:</span><span class="n">maxshown</span><span class="p">])</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">subjects</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">maxshown</span><span class="p">:</span>
+            <span class="n">used_by</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" (and </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">subjects</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">maxshown</span><span class="si">}</span><span class="s2"> more)"</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">subTest</span><span class="p">(</span><span class="nb">property</span><span class="o">=</span><span class="n">iri</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span>
+                <span class="n">format_issue</span><span class="p">(</span>
+                    <span class="n">entity</span><span class="o">=</span><span class="n">iri</span><span class="p">,</span>
+                    <span class="n">prop</span><span class="o">=</span><span class="s2">"rdf:type"</span><span class="p">,</span>
+                    <span class="n">problem</span><span class="o">=</span><span class="s2">"used as a property, but not declared"</span><span class="p">,</span>
+                    <span class="n">used_by</span><span class="o">=</span><span class="n">used_by</span><span class="p">,</span>
+                    <span class="n">fix</span><span class="o">=</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"declare it, e.g. `&lt;</span><span class="si">{</span><span class="n">iri</span><span class="si">}</span><span class="s2">&gt; a "</span>
+                        <span class="s2">"owl:AnnotationProperty .`, or import an "</span>
+                        <span class="s2">"ontology that declares it"</span>
+                    <span class="p">),</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+</code></pre></div>
+        </details>
+    </div>
+
+  </div>
+
+
+
+  <div class="doc doc-object doc-method">
+
+
+
 <h3 id="emmopy.emmocheck.TestSyntacticEMMOConventions.test_unique_labels" class="doc doc-heading">
 <code class="highlight language-python"><span class="n">test_unique_labels</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></code>
 
@@ -4927,7 +5295,7 @@ in the YAML file.</p>
             <span class="n">label</span>
             <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">onto</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">_props</span>  <span class="c1"># pylint: disable=protected-access</span>
         <span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ontology has no </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">missing_annotation_msg</span><span class="p">([</span><span class="n">label</span><span class="p">],</span> <span class="n">testname</span><span class="p">))</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">checker</span><span class="p">(</span><span class="n">onto</span><span class="p">,</span> <span class="n">label</span><span class="p">):</span>
 
@@ -4974,10 +5342,14 @@ in the YAML file.</p>
                     <span class="p">)</span>
                     <span class="k">if</span> <span class="n">duplicate_entity</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">same_iri</span><span class="p">:</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">fail</span><span class="p">(</span>
-                            <span class="sa">f</span><span class="s2">"Duplicate </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2"> within namespace "</span>
-                            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">onto</span><span class="o">.</span><span class="n">base_iri</span><span class="si">!r}</span><span class="s2">: </span><span class="si">{</span><span class="n">key</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">!r}</span><span class="s2"> "</span>
-                            <span class="sa">f</span><span class="s2">"(lang=</span><span class="si">{</span><span class="n">key</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">!r}</span><span class="s2">) for </span><span class="si">{</span><span class="n">entity_iri</span><span class="si">}</span><span class="s2">, "</span>
-                            <span class="sa">f</span><span class="s2">"already used by </span><span class="si">{</span><span class="n">duplicate_iri</span><span class="si">}</span><span class="s2">."</span>
+                            <span class="n">format_issue</span><span class="p">(</span>
+                                <span class="n">entity</span><span class="o">=</span><span class="n">entity_iri</span><span class="p">,</span>
+                                <span class="n">prop</span><span class="o">=</span><span class="n">label</span><span class="p">,</span>
+                                <span class="n">problem</span><span class="o">=</span><span class="s2">"duplicated value in namespace"</span><span class="p">,</span>
+                                <span class="n">value</span><span class="o">=</span><span class="n">fmt_literal</span><span class="p">(</span><span class="n">lab</span><span class="p">),</span>
+                                <span class="n">also_used_by</span><span class="o">=</span><span class="n">duplicate_iri</span><span class="p">,</span>
+                                <span class="n">namespace</span><span class="o">=</span><span class="n">onto</span><span class="o">.</span><span class="n">base_iri</span><span class="p">,</span>
+                            <span class="p">)</span>
                         <span class="p">)</span>
                 <span class="n">seen</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">entity</span>
 
@@ -5006,6 +5378,308 @@ in the YAML file.</p>
 
   </div>
 
+
+
+
+  <div class="doc doc-object doc-function">
+
+
+
+<h2 id="emmopy.emmocheck.declare_annotation_properties" class="doc doc-heading">
+<code class="highlight language-python"><span class="n">declare_annotation_properties</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">iris</span><span class="p">)</span></code>
+
+
+<a href="#emmopy.emmocheck.declare_annotation_properties" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents ">
+
+      <p>Declare <code>iris</code> as annotation properties in an in-memory ontology.</p>
+<p>This lets the checks access undeclared properties (like an undeclared
+skos:prefLabel) via Owlready2, such that the rest of the checks can
+run normally. The checked ontology itself is not modified.</p>
+
+        <details class="quote">
+          <summary>Source code in <code>emmopy/emmocheck.py</code></summary>
+          <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">declare_annotation_properties</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">iris</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Declare `iris` as annotation properties in an in-memory ontology.</span>
+
+<span class="sd">    This lets the checks access undeclared properties (like an undeclared</span>
+<span class="sd">    skos:prefLabel) via Owlready2, such that the rest of the checks can</span>
+<span class="sd">    run normally. The checked ontology itself is not modified.</span>
+<span class="sd">    """</span>
+    <span class="n">autodeclared</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">get_ontology</span><span class="p">(</span><span class="n">AUTODECLARED_IRI</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">iri</span> <span class="ow">in</span> <span class="n">iris</span><span class="p">:</span>
+        <span class="n">sep</span> <span class="o">=</span> <span class="s2">"#"</span> <span class="k">if</span> <span class="s2">"#"</span> <span class="ow">in</span> <span class="n">iri</span> <span class="k">else</span> <span class="s2">"/"</span>
+        <span class="n">base</span><span class="p">,</span> <span class="n">name</span> <span class="o">=</span> <span class="n">iri</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="n">sep</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">name</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">with</span> <span class="n">autodeclared</span><span class="o">.</span><span class="n">get_namespace</span><span class="p">(</span><span class="n">base</span> <span class="o">+</span> <span class="n">sep</span><span class="p">):</span>
+            <span class="n">types</span><span class="o">.</span><span class="n">new_class</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="p">(</span><span class="n">owlready2</span><span class="o">.</span><span class="n">AnnotationProperty</span><span class="p">,))</span>
+</code></pre></div>
+        </details>
+    </div>
+
+  </div>
+
+
+
+  <div class="doc doc-object doc-function">
+
+
+
+<h2 id="emmopy.emmocheck.find_undeclared_properties" class="doc doc-heading">
+<code class="highlight language-python"><span class="n">find_undeclared_properties</span><span class="p">(</span><span class="n">onto</span><span class="p">,</span> <span class="n">check_imported</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></code>
+
+
+<a href="#emmopy.emmocheck.find_undeclared_properties" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents ">
+
+      <p>Return properties that are used, but not declared, in <code>onto</code>.</p>
+<p>A property is declared if it is typed as rdf:Property,
+owl:ObjectProperty, owl:DatatypeProperty, owl:AnnotationProperty or
+owl:OntologyProperty anywhere in the world, or if it is a property
+known to Owlready2. Properties in the RDF, RDFS, OWL and XSD
+namespaces are built in and never reported.</p>
+
+<p><strong>Parameters:</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Type</th>
+      <th>Description</th>
+      <th>Default</th>
+    </tr>
+  </thead>
+  <tbody>
+      <tr>
+        <td><code>onto</code></td>
+        <td></td>
+        <td><p>The ontology to check.</p></td>
+        <td><em>required</em></td>
+      </tr>
+      <tr>
+        <td><code>check_imported</code></td>
+        <td></td>
+        <td><p>Whether to also check usage in imported ontologies.</p></td>
+        <td><code>False</code></td>
+      </tr>
+  </tbody>
+</table>
+<p><strong>Returns:</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Type</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>dict</code></td>
+      <td><p>Dict mapping the IRI of each undeclared property to a sorted list
+of IRIs of the subjects that use it.</p></td>
+    </tr>
+  </tbody>
+</table>
+        <details class="quote">
+          <summary>Source code in <code>emmopy/emmocheck.py</code></summary>
+          <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">find_undeclared_properties</span><span class="p">(</span><span class="n">onto</span><span class="p">,</span> <span class="n">check_imported</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return properties that are used, but not declared, in `onto`.</span>
+
+<span class="sd">    A property is declared if it is typed as rdf:Property,</span>
+<span class="sd">    owl:ObjectProperty, owl:DatatypeProperty, owl:AnnotationProperty or</span>
+<span class="sd">    owl:OntologyProperty anywhere in the world, or if it is a property</span>
+<span class="sd">    known to Owlready2. Properties in the RDF, RDFS, OWL and XSD</span>
+<span class="sd">    namespaces are built in and never reported.</span>
+
+<span class="sd">    Arguments:</span>
+<span class="sd">        onto: The ontology to check.</span>
+<span class="sd">        check_imported: Whether to also check usage in imported ontologies.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Dict mapping the IRI of each undeclared property to a sorted list</span>
+<span class="sd">        of IRIs of the subjects that use it.</span>
+<span class="sd">    """</span>
+    <span class="n">world</span> <span class="o">=</span> <span class="n">onto</span><span class="o">.</span><span class="n">world</span>
+    <span class="n">ontologies</span> <span class="o">=</span> <span class="p">[</span><span class="n">onto</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">check_imported</span><span class="p">:</span>
+        <span class="n">ontologies</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">onto</span><span class="o">.</span><span class="n">get_imported_ontologies</span><span class="p">(</span><span class="n">recursive</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+    <span class="n">graphs</span> <span class="o">=</span> <span class="p">[</span><span class="n">o</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">c</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">ontologies</span><span class="p">]</span>
+    <span class="c1"># pylint: disable=protected-access</span>
+    <span class="n">type_ids</span> <span class="o">=</span> <span class="p">{</span><span class="n">world</span><span class="o">.</span><span class="n">_abbreviate</span><span class="p">(</span><span class="n">iri</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span> <span class="k">for</span> <span class="n">iri</span> <span class="ow">in</span> <span class="n">PROPERTY_TYPES</span><span class="p">}</span>
+    <span class="n">execute</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">execute</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">rows</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="o">*</span><span class="n">params</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return the first column of all rows of `query`."""</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()}</span>
+
+    <span class="n">predicates</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">graph</span> <span class="ow">in</span> <span class="n">graphs</span><span class="p">:</span>
+        <span class="n">predicates</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">rows</span><span class="p">(</span><span class="s2">"SELECT DISTINCT p FROM quads WHERE c=?"</span><span class="p">,</span> <span class="n">graph</span><span class="p">))</span>
+
+    <span class="n">undeclared</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">pid</span> <span class="ow">in</span> <span class="n">predicates</span><span class="p">:</span>
+        <span class="n">iri</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">_unabbreviate</span><span class="p">(</span><span class="n">pid</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">iri</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">BUILTIN_NAMESPACES</span><span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">world</span><span class="p">[</span><span class="n">iri</span><span class="p">],</span> <span class="n">owlready2</span><span class="o">.</span><span class="n">prop</span><span class="o">.</span><span class="n">PropertyClass</span><span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="n">rdftypes</span> <span class="o">=</span> <span class="n">rows</span><span class="p">(</span>
+            <span class="s2">"SELECT o FROM quads WHERE s=? AND p=?"</span><span class="p">,</span> <span class="n">pid</span><span class="p">,</span> <span class="n">owlready2</span><span class="o">.</span><span class="n">rdf_type</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">rdftypes</span> <span class="o">&amp;</span> <span class="n">type_ids</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">subjects</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">graph</span> <span class="ow">in</span> <span class="n">graphs</span><span class="p">:</span>
+            <span class="n">subjects</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+                <span class="n">rows</span><span class="p">(</span>
+                    <span class="s2">"SELECT DISTINCT s FROM quads WHERE p=? AND c=?"</span><span class="p">,</span> <span class="n">pid</span><span class="p">,</span> <span class="n">graph</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+        <span class="n">undeclared</span><span class="p">[</span><span class="n">iri</span><span class="p">]</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">world</span><span class="o">.</span><span class="n">_unabbreviate</span><span class="p">(</span><span class="n">sid</span><span class="p">)</span> <span class="k">for</span> <span class="n">sid</span> <span class="ow">in</span> <span class="n">subjects</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">undeclared</span>
+</code></pre></div>
+        </details>
+    </div>
+
+  </div>
+
+
+
+  <div class="doc doc-object doc-function">
+
+
+
+<h2 id="emmopy.emmocheck.fmt_literal" class="doc doc-heading">
+<code class="highlight language-python"><span class="n">fmt_literal</span><span class="p">(</span><span class="n">value</span><span class="p">)</span></code>
+
+
+<a href="#emmopy.emmocheck.fmt_literal" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents ">
+
+      <p>Return <code>value</code> formatted like a Turtle literal, e.g. 'label'@en.</p>
+
+        <details class="quote">
+          <summary>Source code in <code>emmopy/emmocheck.py</code></summary>
+          <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fmt_literal</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return `value` formatted like a Turtle literal, e.g. 'label'@en."""</span>
+    <span class="n">lang</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s2">"lang"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="si">!r}</span><span class="s2">@</span><span class="si">{</span><span class="n">lang</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">lang</span> <span class="k">else</span> <span class="nb">repr</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
+</code></pre></div>
+        </details>
+    </div>
+
+  </div>
+
+
+
+  <div class="doc doc-object doc-function">
+
+
+
+<h2 id="emmopy.emmocheck.format_issue" class="doc doc-heading">
+<code class="highlight language-python"><span class="n">format_issue</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="n">prop</span><span class="p">,</span> <span class="n">problem</span><span class="p">,</span> <span class="o">**</span><span class="n">details</span><span class="p">)</span></code>
+
+
+<a href="#emmopy.emmocheck.format_issue" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents ">
+
+      <p>Return a structured, consistently formatted failure message.</p>
+<p>Each field is written on its own line as an aligned <code>key: value</code>
+pair, such that it is easy to see what is wrong with which property
+of which entity.</p>
+
+<p><strong>Parameters:</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Type</th>
+      <th>Description</th>
+      <th>Default</th>
+    </tr>
+  </thead>
+  <tbody>
+      <tr>
+        <td><code>entity</code></td>
+        <td></td>
+        <td><p>IRI (or other identifier) of the entity with the issue.</p></td>
+        <td><em>required</em></td>
+      </tr>
+      <tr>
+        <td><code>prop</code></td>
+        <td></td>
+        <td><p>The (annotation) property that the issue concerns.</p></td>
+        <td><em>required</em></td>
+      </tr>
+      <tr>
+        <td><code>problem</code></td>
+        <td></td>
+        <td><p>Short description of what is wrong.</p></td>
+        <td><em>required</em></td>
+      </tr>
+      <tr>
+        <td><code>details</code></td>
+        <td></td>
+        <td><p>Additional <code>key=value</code> fields to include. Underscores
+in keys are shown as spaces. Fields with value None are left out.</p></td>
+        <td><code>{}</code></td>
+      </tr>
+  </tbody>
+</table>
+<p><strong>Returns:</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Type</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>str</code></td>
+      <td><p>Error message.</p></td>
+    </tr>
+  </tbody>
+</table>
+        <details class="quote">
+          <summary>Source code in <code>emmopy/emmocheck.py</code></summary>
+          <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">format_issue</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="n">prop</span><span class="p">,</span> <span class="n">problem</span><span class="p">,</span> <span class="o">**</span><span class="n">details</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a structured, consistently formatted failure message.</span>
+
+<span class="sd">    Each field is written on its own line as an aligned `key: value`</span>
+<span class="sd">    pair, such that it is easy to see what is wrong with which property</span>
+<span class="sd">    of which entity.</span>
+
+<span class="sd">    Arguments:</span>
+<span class="sd">        entity: IRI (or other identifier) of the entity with the issue.</span>
+<span class="sd">        prop: The (annotation) property that the issue concerns.</span>
+<span class="sd">        problem: Short description of what is wrong.</span>
+<span class="sd">        details: Additional `key=value` fields to include. Underscores</span>
+<span class="sd">            in keys are shown as spaces. Fields with value None are left out.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Error message.</span>
+<span class="sd">    """</span>
+    <span class="n">fields</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"entity"</span><span class="p">:</span> <span class="n">entity</span><span class="p">,</span> <span class="s2">"property"</span><span class="p">:</span> <span class="n">prop</span><span class="p">,</span> <span class="s2">"problem"</span><span class="p">:</span> <span class="n">problem</span><span class="p">}</span>
+    <span class="n">fields</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+        <span class="p">(</span><span class="n">key</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"_"</span><span class="p">,</span> <span class="s2">" "</span><span class="p">),</span> <span class="n">value</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">details</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="p">)</span>
+    <span class="n">width</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s1">':'</span><span class="si">:</span><span class="s2">&lt;</span><span class="si">{</span><span class="n">width</span><span class="si">}}</span><span class="s2"> </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">fields</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="p">)</span>
+</code></pre></div>
+        </details>
+    </div>
+
+  </div>
 
 
 
@@ -5272,6 +5946,13 @@ manually / through Python.</p></td>
             <span class="n">o</span><span class="o">.</span><span class="n">base_iri</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"#/"</span><span class="p">)</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">checked_ontologies</span> <span class="k">if</span> <span class="n">o</span><span class="o">.</span><span class="n">base_iri</span>
         <span class="p">)</span>
     <span class="p">)</span>
+
+    <span class="c1"># Find undeclared properties and declare them in memory, such that</span>
+    <span class="c1"># the checks can use them. They are reported by</span>
+    <span class="c1"># test_undeclared_properties.</span>
+    <span class="n">undeclared</span> <span class="o">=</span> <span class="n">find_undeclared_properties</span><span class="p">(</span><span class="n">onto</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">check_imported</span><span class="p">)</span>
+    <span class="n">declare_annotation_properties</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">undeclared</span><span class="p">)</span>
+    <span class="n">TestEMMOConventions</span><span class="o">.</span><span class="n">undeclared_properties</span> <span class="o">=</span> <span class="n">undeclared</span>
 
     <span class="c1"># Store settings TestEMMOConventions</span>
     <span class="n">TestEMMOConventions</span><span class="o">.</span><span class="n">onto</span> <span class="o">=</span> <span class="n">onto</span>
