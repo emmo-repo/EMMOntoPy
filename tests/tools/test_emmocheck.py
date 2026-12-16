@@ -577,6 +577,10 @@ def test_is_foreign_entity() -> None:
     assert not checker.is_foreign_entity(
         SimpleNamespace(iri="http://example.org/test/child#A")
     )
+    # The ontology itself
+    assert not checker.is_foreign_entity(
+        SimpleNamespace(iri="http://example.org/test")
+    )
 
 
 def test_invalid_ignore_namespace_config(tmp_path) -> None:
@@ -609,3 +613,74 @@ def test_invalid_ignore_namespace_config(tmp_path) -> None:
     )
     assert status == 0
     assert emmocheck_module.TestEMMOConventions.ignore_namespace == []
+
+
+def test_undeclared_properties(tmp_path, capsys) -> None:
+    """Check that undeclared properties are reported, and that the other
+    checks still work on values of undeclared properties."""
+    from ontopy.testutils import get_tool_module
+
+    emmocheck = get_tool_module("emmocheck")
+
+    header = """@prefix : <http://example.org/test#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<http://example.org/test> a owl:Ontology .
+
+:MyClass a owl:Class ;
+  skos:prefLabel "MyClass"@en .
+"""
+    undeclared_file = tmp_path / "undeclared.ttl"
+    undeclared_file.write_text(header, encoding="utf-8")
+    declared_file = tmp_path / "declared.ttl"
+    declared_file.write_text(
+        header + "\nskos:prefLabel a owl:AnnotationProperty .\n",
+        encoding="utf-8",
+    )
+
+    configfile = tmp_path / "emmocheck.yml"
+    configfile.write_text("skip:\n  - test_*\n", encoding="utf-8")
+
+    def run(ontofile, *args):
+        return emmocheck.main(
+            ["--configfile", str(configfile), *args, str(ontofile)]
+        )
+
+    # The undeclared skos:prefLabel is reported, with the entity using it
+    capsys.readouterr()
+    assert run(undeclared_file, "--enable=test_undeclared_properties") == 1
+    err = capsys.readouterr().err
+    assert "http://www.w3.org/2004/02/skos/core#prefLabel" in err
+    assert "used as a property, but not declared" in err
+    assert "http://example.org/test#MyClass" in err
+
+    # Undeclared properties on the ontology header are also reported
+    header_file = tmp_path / "header.ttl"
+    header_file.write_text(
+        header.replace(
+            "<http://example.org/test> a owl:Ontology .",
+            "<http://example.org/test> a owl:Ontology ;\n"
+            '  <http://purl.org/dc/terms/creator> "Someone" .',
+        ),
+        encoding="utf-8",
+    )
+    capsys.readouterr()
+    assert run(header_file, "--enable=test_undeclared_properties") == 1
+    err = capsys.readouterr().err
+    assert "http://purl.org/dc/terms/creator" in err
+
+    # Other checks still see the values of the undeclared skos:prefLabel
+    assert run(undeclared_file, "--enable=test_number_of_labels") == 0
+
+    # No failure when skos:prefLabel is declared
+    assert run(declared_file, "--enable=test_undeclared_properties") == 0
+
+    # ...or when it is listed as an exception
+    configfile.write_text(
+        "skip:\n  - test_*\n"
+        "test_undeclared_properties:\n  exceptions:\n"
+        "    - http://www.w3.org/2004/02/skos/core#prefLabel\n",
+        encoding="utf-8",
+    )
+    assert run(undeclared_file, "--enable=test_undeclared_properties") == 0
