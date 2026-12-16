@@ -1155,6 +1155,27 @@ class ModuleDocumentation:
                             add_keyvalue("subPropertyOf", parents)
                         elif isinstance(entity, owlready2.Thing):
                             add_keyvalue("Instance of", parents)
+                            # Add object and data property values
+                            for prop in sorted(
+                                (
+                                    p
+                                    for p in entity.get_properties()
+                                    if isinstance(
+                                        p,
+                                        (
+                                            owlready2.ObjectPropertyClass,
+                                            owlready2.DataPropertyClass,
+                                        ),
+                                    )
+                                ),
+                                key=get_label,
+                            ):
+                                values = list(prop[entity])
+                                if values:
+                                    add_keyvalue(
+                                        _html_links(prop.iri, get_label(prop)),
+                                        values,
+                                    )
                         # Add Subclasses if any
                         if subclasses:
                             add_keyvalue("Subclasses", subclasses)

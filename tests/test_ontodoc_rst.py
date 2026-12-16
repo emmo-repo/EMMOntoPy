@@ -561,3 +561,42 @@ def test_individuals_grouped_by_class():
     assert '<table class="element-table entity-individual">' in refdoc
     fulldoc = md.get_refdoc()
     assert fulldoc.count('<span class="entity-badge entity-class">') == 2
+
+
+def test_individual_property_values():
+    """Object and data property values of individuals are documented."""
+    import owlready2
+
+    from ontopy import World
+    from ontopy.ontodoc_rst import ModuleDocumentation
+
+    onto = World().get_ontology("http://example.com/propval#")
+    with onto:
+
+        class Animal(owlready2.Thing):  # pylint: disable=unused-variable
+            pass
+
+        class hasFriend(  # pylint: disable=invalid-name,unused-variable
+            owlready2.ObjectProperty
+        ):
+            pass
+
+        class hasAge(  # pylint: disable=invalid-name,unused-variable
+            owlready2.DataProperty
+        ):
+            pass
+
+        dog = Animal("dog")
+        cat = Animal("cat")
+        dog.hasFriend = [cat]
+        dog.hasAge = [7]
+
+    refdoc = ModuleDocumentation(onto).get_refdoc()
+    dog_entry = refdoc.split('<div id="dog">', 1)[1]
+    assert "<a href='#hasFriend'" in dog_entry
+    assert "<a href='#cat'" in dog_entry
+    assert "<a href='#hasAge'" in dog_entry
+    assert '<td class="element-table-value">7</td>' in dog_entry
+    # Annotations are not repeated as property values
+    cat_entry = refdoc.split('<div id="cat">', 1)[1]
+    assert "hasFriend" not in cat_entry.split("</table>", 1)[0]
