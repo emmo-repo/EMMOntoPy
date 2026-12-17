@@ -564,7 +564,9 @@ def test_individuals_grouped_by_class():
 
 
 def test_individual_property_values():
-    """Object and data property values of individuals are documented."""
+    """Object and data property values of individuals are documented
+    after the class membership, while annotations are documented once,
+    under the annotations."""
     import owlready2
 
     from ontopy import World
@@ -586,21 +588,43 @@ def test_individual_property_values():
         ):
             pass
 
+        class nickname(  # pylint: disable=invalid-name,unused-variable
+            owlready2.AnnotationProperty
+        ):
+            pass
+
         dog = Animal("dog")
         cat = Animal("cat")
         dog.hasFriend = [cat]
         dog.hasAge = [7]
+        dog.nickname = ["Fido"]
 
     refdoc = ModuleDocumentation(onto).get_refdoc()
-    dog_entry = refdoc.split('<div id="dog">', 1)[1]
-    assert "<a href='#hasFriend'" in dog_entry
-    assert "<a href='#cat'" in dog_entry
-    assert "<a href='#hasAge'" in dog_entry
-    assert '<td class="element-table-value">7</td>' in dog_entry
-    # Annotations are not repeated as property values
-    cat_entry = refdoc.split('<div id="cat">', 1)[1]
-    assert "hasFriend" not in cat_entry.split("</table>", 1)[0]
 
+    def entry(name):
+        """Return the table documenting entity `name`."""
+        return refdoc.split(f'<div id="{name}">', 1)[1].split("</table>", 1)[0]
+
+    dog_entry = entry("dog")
+    annotations, formal = dog_entry.split("Formal description", 1)
+    # The annotation is documented once, under the annotations
+    assert '<span class="element-table-key">nickname</span>' in annotations
+    assert "Fido" in annotations
+    assert dog_entry.count("nickname") == 1
+    assert dog_entry.count("Fido") == 1
+    # Object and data property values follow the class membership
+    instance_of = formal.index("Instance of")
+    assert formal.index("<a href='#hasFriend'") > instance_of
+    assert formal.index("<a href='#cat'") > instance_of
+    assert formal.index("<a href='#hasAge'") > instance_of
+    assert '<td class="element-table-value">7</td>' in formal
+    assert "hasFriend" not in annotations
+    assert "hasAge" not in annotations
+
+    # An individual without property values gets no such rows
+    cat_entry = entry("cat")
+    for name in ("hasFriend", "hasAge", "nickname"):
+        assert name not in cat_entry
 
 
 def test_undeclared_properties_not_documented():
