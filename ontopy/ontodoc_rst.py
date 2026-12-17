@@ -6,6 +6,7 @@ A module for documenting ontologies.
 # pylint: disable=invalid-name
 # pylint: disable=line-too-long # SHOULD BE REMOVED LATER, because of templates
 import hashlib
+import itertools
 import re
 import time
 import warnings
@@ -78,7 +79,12 @@ CALLOUTS = {
 }
 
 
-def _get_annotation_rank(onto: Ontology):
+def _annotation_rank_key(onto: Ontology):
+    """Return a sort key for annotation properties.
+
+    Annotation properties listed in `ANNOTATION_RANK` come first, in that
+    order, followed by the rest sorted by label.
+    """
     # Resolve IRIs → AnnotationProperty instances (in defined order)
     # Not all IRIs may be present in the ontology
     priorities = [onto[iri] for iri in ANNOTATION_RANK.values() if iri in onto]
@@ -98,8 +104,52 @@ def _get_annotation_rank(onto: Ontology):
         # Anything else falls to the bottom
         return len(priorities)
 
-    all_props = list(onto.annotation_properties(imported=True))
-    return sorted(all_props, key=rank)
+    return lambda prop: (rank(prop), get_label(prop))
+
+
+def _entity_properties(world, entity, declared):
+    """Return the properties that `entity` has values for.
+
+    All properties are found in one pass over the triples with `entity`
+    as subject.
+
+    Arguments:
+        world: The world that `entity` belongs to.
+        entity: The class, property or individual.
+        declared: Set of the properties declared in the documented
+            ontology or any of its imports.  Other properties are not
+            documented.
+
+    Returns:
+        A tuple `(annotation_properties, relations, undeclared)`, where
+        `relations` are the object and data properties and `undeclared`
+        are the properties that `entity` has values for, but which are
+        not in `declared`.
+    """
+    annotations, relations, undeclared = [], [], []
+    seen = set()
+    # pylint: disable=protected-access
+    for pred, _, _ in world._get_triples_s_pod(entity.storid):
+        if pred in seen:
+            continue
+        seen.add(pred)
+        prop = world._get_by_storid(pred)
+        if not isinstance(
+            prop,
+            (
+                owlready2.AnnotationPropertyClass,
+                owlready2.ObjectPropertyClass,
+                owlready2.DataPropertyClass,
+            ),
+        ):
+            continue
+        if prop not in declared:
+            undeclared.append(prop)
+        elif isinstance(prop, owlready2.AnnotationPropertyClass):
+            annotations.append(prop)
+        else:
+            relations.append(prop)
+    return annotations, relations, undeclared
 
 
 _DC = "http://purl.org/dc/elements/1.1/"
@@ -820,7 +870,15 @@ class ModuleDocumentation:
         if summary:
             lines.extend([summary, ""])
 
-        annotations_ranked = _get_annotation_rank(self.ontology)
+        annotation_rank = _annotation_rank_key(self.ontology)
+        declared = set(
+            itertools.chain(
+                self.ontology.annotation_properties(imported=True),
+                self.ontology.object_properties(imported=True),
+                self.ontology.data_properties(imported=True),
+            )
+        )
+        warned = set()
 
         def add_header(name):
             """Help function to add header row to table."""
@@ -1073,15 +1131,25 @@ class ModuleDocumentation:
                 if hasattr(entity, "get_annotations") or hasattr(
                     entity, "get_individual_annotations"
                 ):
-                    annotations = {  # pylint: disable=protected-access
-                        a: a._get_values_for_class(  # pylint: disable=protected-access
-                            entity
+                    annotation_props, relations, undeclared = (
+                        _entity_properties(
+                            self.ontology.world, entity, declared
                         )
-                        for a in annotations_ranked
-                        if a._get_values_for_class(  # pylint: disable=protected-access
-                            entity
-                        )
-                    }
+                    )
+                    for prop in undeclared:
+                        if prop not in warned:
+                            warned.add(prop)
+                            warnings.warn(
+                                f"Property {prop.iri} is not declared in the "
+                                "ontology or any of its imports. Its values "
+                                "are not documented."
+                            )
+                    annotations = {}
+                    for a in sorted(annotation_props, key=annotation_rank):
+                        # pylint: disable=protected-access
+                        values = a._get_values_for_class(entity)
+                        if values:
+                            annotations[a] = values
                     if len(annotations) > 0:
                         add_header("Annotations")
 
@@ -1156,20 +1224,7 @@ class ModuleDocumentation:
                         elif isinstance(entity, owlready2.Thing):
                             add_keyvalue("Instance of", parents)
                             # Add object and data property values
-                            for prop in sorted(
-                                (
-                                    p
-                                    for p in entity.get_properties()
-                                    if isinstance(
-                                        p,
-                                        (
-                                            owlready2.ObjectPropertyClass,
-                                            owlready2.DataPropertyClass,
-                                        ),
-                                    )
-                                ),
-                                key=get_label,
-                            ):
+                            for prop in sorted(relations, key=get_label):
                                 values = list(prop[entity])
                                 if values:
                                     add_keyvalue(

@@ -600,3 +600,45 @@ def test_individual_property_values():
     # Annotations are not repeated as property values
     cat_entry = refdoc.split('<div id="cat">', 1)[1]
     assert "hasFriend" not in cat_entry.split("</table>", 1)[0]
+
+
+
+def test_undeclared_properties_not_documented():
+    """Properties that are not declared in the ontology or its imports,
+    like Owlready2's built-in rdfs:comment, are not documented, but a
+    warning is issued.  Once declared, they are documented."""
+    import owlready2
+    import pytest
+
+    from ontopy import World
+    from ontopy.ontodoc_rst import ModuleDocumentation
+
+    onto = World().get_ontology("http://example.com/undeclared#")
+    with onto:
+
+        class Animal(owlready2.Thing):  # pylint: disable=unused-variable
+            pass
+
+        Animal.comment = ["A living being."]
+        dog = Animal("dog")
+        dog.comment = ["A good boy."]
+
+    with pytest.warns(UserWarning, match="rdf-schema#comment") as record:
+        refdoc = ModuleDocumentation(onto).get_refdoc()
+    # Only one warning per property
+    assert sum("rdf-schema#comment" in str(w.message) for w in record) == 1
+    assert ".. note::" not in refdoc
+    assert "A living being." not in refdoc
+    assert "A good boy." not in refdoc
+
+    # Declare rdfs:comment as an annotation property in the ontology
+    # pylint: disable=protected-access
+    onto._add_obj_triple_spo(
+        owlready2.comment.storid,
+        owlready2.rdf_type,
+        owlready2.owl_annotation_property,
+    )
+    refdoc = ModuleDocumentation(onto).get_refdoc()
+    assert refdoc.count(".. note::") == 2
+    assert "A living being." in refdoc
+    assert "A good boy." in refdoc
