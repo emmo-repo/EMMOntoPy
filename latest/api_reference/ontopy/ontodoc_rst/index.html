@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../../css/reference.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3219,7 +3219,15 @@ should match.</p></td>
         <span class="k">if</span> <span class="n">summary</span><span class="p">:</span>
             <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">summary</span><span class="p">,</span> <span class="s2">""</span><span class="p">])</span>
 
-        <span class="n">annotations_ranked</span> <span class="o">=</span> <span class="n">_get_annotation_rank</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ontology</span><span class="p">)</span>
+        <span class="n">annotation_rank</span> <span class="o">=</span> <span class="n">_annotation_rank_key</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ontology</span><span class="p">)</span>
+        <span class="n">declared</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span>
+            <span class="n">itertools</span><span class="o">.</span><span class="n">chain</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">ontology</span><span class="o">.</span><span class="n">annotation_properties</span><span class="p">(</span><span class="n">imported</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">ontology</span><span class="o">.</span><span class="n">object_properties</span><span class="p">(</span><span class="n">imported</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">ontology</span><span class="o">.</span><span class="n">data_properties</span><span class="p">(</span><span class="n">imported</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">warned</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">add_header</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
 <span class="w">            </span><span class="sd">"""Help function to add header row to table."""</span>
@@ -3472,15 +3480,25 @@ should match.</p></td>
                 <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"get_annotations"</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">hasattr</span><span class="p">(</span>
                     <span class="n">entity</span><span class="p">,</span> <span class="s2">"get_individual_annotations"</span>
                 <span class="p">):</span>
-                    <span class="n">annotations</span> <span class="o">=</span> <span class="p">{</span>  <span class="c1"># pylint: disable=protected-access</span>
-                        <span class="n">a</span><span class="p">:</span> <span class="n">a</span><span class="o">.</span><span class="n">_get_values_for_class</span><span class="p">(</span>  <span class="c1"># pylint: disable=protected-access</span>
-                            <span class="n">entity</span>
+                    <span class="n">annotation_props</span><span class="p">,</span> <span class="n">relations</span><span class="p">,</span> <span class="n">undeclared</span> <span class="o">=</span> <span class="p">(</span>
+                        <span class="n">_entity_properties</span><span class="p">(</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">ontology</span><span class="o">.</span><span class="n">world</span><span class="p">,</span> <span class="n">entity</span><span class="p">,</span> <span class="n">declared</span>
                         <span class="p">)</span>
-                        <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">annotations_ranked</span>
-                        <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">_get_values_for_class</span><span class="p">(</span>  <span class="c1"># pylint: disable=protected-access</span>
-                            <span class="n">entity</span>
-                        <span class="p">)</span>
-                    <span class="p">}</span>
+                    <span class="p">)</span>
+                    <span class="k">for</span> <span class="n">prop</span> <span class="ow">in</span> <span class="n">undeclared</span><span class="p">:</span>
+                        <span class="k">if</span> <span class="n">prop</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">warned</span><span class="p">:</span>
+                            <span class="n">warned</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">prop</span><span class="p">)</span>
+                            <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                                <span class="sa">f</span><span class="s2">"Property </span><span class="si">{</span><span class="n">prop</span><span class="o">.</span><span class="n">iri</span><span class="si">}</span><span class="s2"> is not declared in the "</span>
+                                <span class="s2">"ontology or any of its imports. Its values "</span>
+                                <span class="s2">"are not documented."</span>
+                            <span class="p">)</span>
+                    <span class="n">annotations</span> <span class="o">=</span> <span class="p">{}</span>
+                    <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">annotation_props</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">annotation_rank</span><span class="p">):</span>
+                        <span class="c1"># pylint: disable=protected-access</span>
+                        <span class="n">values</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">_get_values_for_class</span><span class="p">(</span><span class="n">entity</span><span class="p">)</span>
+                        <span class="k">if</span> <span class="n">values</span><span class="p">:</span>
+                            <span class="n">annotations</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span>
                     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">annotations</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
                         <span class="n">add_header</span><span class="p">(</span><span class="s2">"Annotations"</span><span class="p">)</span>
 
@@ -3554,6 +3572,14 @@ should match.</p></td>
                             <span class="n">add_keyvalue</span><span class="p">(</span><span class="s2">"subPropertyOf"</span><span class="p">,</span> <span class="n">parents</span><span class="p">)</span>
                         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="n">owlready2</span><span class="o">.</span><span class="n">Thing</span><span class="p">):</span>
                             <span class="n">add_keyvalue</span><span class="p">(</span><span class="s2">"Instance of"</span><span class="p">,</span> <span class="n">parents</span><span class="p">)</span>
+                            <span class="c1"># Add object and data property values</span>
+                            <span class="k">for</span> <span class="n">prop</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">relations</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">get_label</span><span class="p">):</span>
+                                <span class="n">values</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">prop</span><span class="p">[</span><span class="n">entity</span><span class="p">])</span>
+                                <span class="k">if</span> <span class="n">values</span><span class="p">:</span>
+                                    <span class="n">add_keyvalue</span><span class="p">(</span>
+                                        <span class="n">_html_links</span><span class="p">(</span><span class="n">prop</span><span class="o">.</span><span class="n">iri</span><span class="p">,</span> <span class="n">get_label</span><span class="p">(</span><span class="n">prop</span><span class="p">)),</span>
+                                        <span class="n">values</span><span class="p">,</span>
+                                    <span class="p">)</span>
                         <span class="c1"># Add Subclasses if any</span>
                         <span class="k">if</span> <span class="n">subclasses</span><span class="p">:</span>
                             <span class="n">add_keyvalue</span><span class="p">(</span><span class="s2">"Subclasses"</span><span class="p">,</span> <span class="n">subclasses</span><span class="p">)</span>
@@ -3917,7 +3943,15 @@ header, e.g. a short description of the module.</p></td>
     <span class="k">if</span> <span class="n">summary</span><span class="p">:</span>
         <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">summary</span><span class="p">,</span> <span class="s2">""</span><span class="p">])</span>
 
-    <span class="n">annotations_ranked</span> <span class="o">=</span> <span class="n">_get_annotation_rank</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ontology</span><span class="p">)</span>
+    <span class="n">annotation_rank</span> <span class="o">=</span> <span class="n">_annotation_rank_key</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ontology</span><span class="p">)</span>
+    <span class="n">declared</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span>
+        <span class="n">itertools</span><span class="o">.</span><span class="n">chain</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ontology</span><span class="o">.</span><span class="n">annotation_properties</span><span class="p">(</span><span class="n">imported</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ontology</span><span class="o">.</span><span class="n">object_properties</span><span class="p">(</span><span class="n">imported</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ontology</span><span class="o">.</span><span class="n">data_properties</span><span class="p">(</span><span class="n">imported</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">warned</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">add_header</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Help function to add header row to table."""</span>
@@ -4170,15 +4204,25 @@ header, e.g. a short description of the module.</p></td>
             <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="s2">"get_annotations"</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">hasattr</span><span class="p">(</span>
                 <span class="n">entity</span><span class="p">,</span> <span class="s2">"get_individual_annotations"</span>
             <span class="p">):</span>
-                <span class="n">annotations</span> <span class="o">=</span> <span class="p">{</span>  <span class="c1"># pylint: disable=protected-access</span>
-                    <span class="n">a</span><span class="p">:</span> <span class="n">a</span><span class="o">.</span><span class="n">_get_values_for_class</span><span class="p">(</span>  <span class="c1"># pylint: disable=protected-access</span>
-                        <span class="n">entity</span>
+                <span class="n">annotation_props</span><span class="p">,</span> <span class="n">relations</span><span class="p">,</span> <span class="n">undeclared</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="n">_entity_properties</span><span class="p">(</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">ontology</span><span class="o">.</span><span class="n">world</span><span class="p">,</span> <span class="n">entity</span><span class="p">,</span> <span class="n">declared</span>
                     <span class="p">)</span>
-                    <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">annotations_ranked</span>
-                    <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">_get_values_for_class</span><span class="p">(</span>  <span class="c1"># pylint: disable=protected-access</span>
-                        <span class="n">entity</span>
-                    <span class="p">)</span>
-                <span class="p">}</span>
+                <span class="p">)</span>
+                <span class="k">for</span> <span class="n">prop</span> <span class="ow">in</span> <span class="n">undeclared</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">prop</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">warned</span><span class="p">:</span>
+                        <span class="n">warned</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">prop</span><span class="p">)</span>
+                        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                            <span class="sa">f</span><span class="s2">"Property </span><span class="si">{</span><span class="n">prop</span><span class="o">.</span><span class="n">iri</span><span class="si">}</span><span class="s2"> is not declared in the "</span>
+                            <span class="s2">"ontology or any of its imports. Its values "</span>
+                            <span class="s2">"are not documented."</span>
+                        <span class="p">)</span>
+                <span class="n">annotations</span> <span class="o">=</span> <span class="p">{}</span>
+                <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">annotation_props</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">annotation_rank</span><span class="p">):</span>
+                    <span class="c1"># pylint: disable=protected-access</span>
+                    <span class="n">values</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">_get_values_for_class</span><span class="p">(</span><span class="n">entity</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">values</span><span class="p">:</span>
+                        <span class="n">annotations</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span>
                 <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">annotations</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
                     <span class="n">add_header</span><span class="p">(</span><span class="s2">"Annotations"</span><span class="p">)</span>
 
@@ -4252,6 +4296,14 @@ header, e.g. a short description of the module.</p></td>
                         <span class="n">add_keyvalue</span><span class="p">(</span><span class="s2">"subPropertyOf"</span><span class="p">,</span> <span class="n">parents</span><span class="p">)</span>
                     <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="n">owlready2</span><span class="o">.</span><span class="n">Thing</span><span class="p">):</span>
                         <span class="n">add_keyvalue</span><span class="p">(</span><span class="s2">"Instance of"</span><span class="p">,</span> <span class="n">parents</span><span class="p">)</span>
+                        <span class="c1"># Add object and data property values</span>
+                        <span class="k">for</span> <span class="n">prop</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">relations</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">get_label</span><span class="p">):</span>
+                            <span class="n">values</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">prop</span><span class="p">[</span><span class="n">entity</span><span class="p">])</span>
+                            <span class="k">if</span> <span class="n">values</span><span class="p">:</span>
+                                <span class="n">add_keyvalue</span><span class="p">(</span>
+                                    <span class="n">_html_links</span><span class="p">(</span><span class="n">prop</span><span class="o">.</span><span class="n">iri</span><span class="p">,</span> <span class="n">get_label</span><span class="p">(</span><span class="n">prop</span><span class="p">)),</span>
+                                    <span class="n">values</span><span class="p">,</span>
+                                <span class="p">)</span>
                     <span class="c1"># Add Subclasses if any</span>
                     <span class="k">if</span> <span class="n">subclasses</span><span class="p">:</span>
                         <span class="n">add_keyvalue</span><span class="p">(</span><span class="s2">"Subclasses"</span><span class="p">,</span> <span class="n">subclasses</span><span class="p">)</span>
