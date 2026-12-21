@@ -83,3 +83,54 @@ def test_animal_context_include_namespace_filter(tmp_path):
     # Excluded because these come from imported mammal namespace.
     assert "Mammal" not in ctx
     assert "Mouse" not in ctx
+
+
+def test_context_datatypes(tmp_path):
+    """The @type of data properties should be the datatype of their range."""
+    ontokit = get_tool_module("ontokit")
+    ontofile = tmp_path / "datatypes.ttl"
+    ontofile.write_text(
+        """\
+@prefix : <http://example.com/datatypes#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<http://example.com/datatypes> rdf:type owl:Ontology .
+
+skos:prefLabel rdf:type owl:AnnotationProperty .
+
+:hasName rdf:type owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    skos:prefLabel "hasName"@en .
+
+:hasNumber rdf:type owl:DatatypeProperty ;
+    rdfs:range xsd:positiveInteger ;
+    skos:prefLabel "hasNumber"@en .
+
+:hasValue rdf:type owl:DatatypeProperty ;
+    skos:prefLabel "hasValue"@en .
+
+:Agent rdf:type owl:Class ;
+    skos:prefLabel "Agent"@en .
+
+:creator rdf:type owl:AnnotationProperty ;
+    rdfs:range :Agent ;
+    skos:prefLabel "creator"@en .
+""",
+        encoding="utf8",
+    )
+    output = tmp_path / "context.json"
+
+    ontokit.main(["context", str(ontofile), str(output)])
+
+    ctx = json.loads(output.read_text(encoding="utf8"))["@context"]
+    xsd = "http://www.w3.org/2001/XMLSchema#"
+    assert ctx["hasName"]["@type"] == xsd + "string"
+    assert ctx["hasNumber"]["@type"] == xsd + "positiveInteger"
+    plain_literal = "http://www.w3.org/1999/02/22-rdf-syntax-ns#plainLiteral"
+    assert ctx["hasValue"]["@type"] == plain_literal
+    # The range of an annotation property may be a class, not a datatype
+    assert ctx["creator"]["@type"] == plain_literal

@@ -79,7 +79,7 @@ def context_subcommand(args):
         int: XSD + "int",
         float: XSD + "double",
         bool: XSD + "boolean",
-        str: XSD + "int",
+        str: XSD + "string",
         owlready2.normstr: XSD + "normalizedString",
         owlready2.locstr: RDF + "langString",
         datetime.date: XSD + "date",
@@ -104,6 +104,21 @@ def context_subcommand(args):
         base_iri = entity.namespace.base_iri
         return any(base_iri.startswith(ns) for ns in include_namespaces)
 
+    def datatype(prop):
+        """Return the datatype IRI for an annotation or data property.
+
+        For data properties the IRI is taken from the ontology, since
+        owlready2 maps several datatypes (e.g. xsd:positiveInteger) to
+        the same Python type.  The range of an annotation property may
+        be a class, so it is not used as datatype."""
+        if isinstance(prop, owlready2.DataPropertyClass):
+            for iri in prop.range_iri:
+                if isinstance(iri, str) and "://" in iri:
+                    return iri
+        if prop.range and prop.range[0] in dataprop:
+            return dataprop[prop.range[0]]
+        return RDF + "plainLiteral"
+
     # Object properties
     d = {}
     for prop in onto.object_properties(args.include_imported):
@@ -124,11 +139,7 @@ def context_subcommand(args):
         if not namespace_allowed(prop):
             continue
         label = get_label(prop)
-        tp = (
-            RDF + "plainLiteral"
-            if not prop.range or prop.range[0] not in dataprop
-            else dataprop[prop.range[0]]
-        )
+        tp = datatype(prop)
         if label:
             d[label] = {"@id": prop.iri, "@type": tp}
             prefixes[prop.namespace.name] = prop.namespace.base_iri
