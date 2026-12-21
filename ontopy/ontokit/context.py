@@ -105,14 +105,16 @@ def context_subcommand(args):
         return any(base_iri.startswith(ns) for ns in include_namespaces)
 
     def datatype(prop):
-        """Return the datatype IRI of the range of `prop`.
+        """Return the datatype IRI for an annotation or data property.
 
-        The IRI is taken from the ontology, since owlready2 maps
-        several datatypes (e.g. xsd:positiveInteger) to the same
-        Python type."""
-        for iri in prop.range_iri:
-            if isinstance(iri, str) and "://" in iri:
-                return iri
+        For data properties the IRI is taken from the ontology, since
+        owlready2 maps several datatypes (e.g. xsd:positiveInteger) to
+        the same Python type.  The range of an annotation property may
+        be a class, so it is not used as datatype."""
+        if isinstance(prop, owlready2.DataPropertyClass):
+            for iri in prop.range_iri:
+                if isinstance(iri, str) and "://" in iri:
+                    return iri
         if prop.range and prop.range[0] in dataprop:
             return dataprop[prop.range[0]]
         return RDF + "plainLiteral"

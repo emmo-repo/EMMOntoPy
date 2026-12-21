@@ -112,6 +112,13 @@ skos:prefLabel rdf:type owl:AnnotationProperty .
 
 :hasValue rdf:type owl:DatatypeProperty ;
     skos:prefLabel "hasValue"@en .
+
+:Agent rdf:type owl:Class ;
+    skos:prefLabel "Agent"@en .
+
+:creator rdf:type owl:AnnotationProperty ;
+    rdfs:range :Agent ;
+    skos:prefLabel "creator"@en .
 """,
         encoding="utf8",
     )
@@ -123,7 +130,7 @@ skos:prefLabel rdf:type owl:AnnotationProperty .
     xsd = "http://www.w3.org/2001/XMLSchema#"
     assert ctx["hasName"]["@type"] == xsd + "string"
     assert ctx["hasNumber"]["@type"] == xsd + "positiveInteger"
-    assert (
-        ctx["hasValue"]["@type"]
-        == "http://www.w3.org/1999/02/22-rdf-syntax-ns#plainLiteral"
-    )
+    plain_literal = "http://www.w3.org/1999/02/22-rdf-syntax-ns#plainLiteral"
+    assert ctx["hasValue"]["@type"] == plain_literal
+    # The range of an annotation property may be a class, not a datatype
+    assert ctx["creator"]["@type"] == plain_literal
