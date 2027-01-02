@@ -65,6 +65,49 @@ def _infer_repository(root, remote, provider):
     return None
 
 
+def _default_ontology_name(repo_name):
+    """Return default ontology name inferred from the repository name.
+
+    Repositories named `application-<NAME>` or `domain-<NAME>` give
+    `<NAME>`.  Otherwise the repository name itself is returned.
+    """
+    match = re.match(r"^(?:application|domain)-(?P<name>.+)$", repo_name)
+    return match.group("name") if match else repo_name
+
+
+def _infer_ontology_iri_and_prefix(ttlfile):
+    """Infer ontology IRI and prefix from the turtle file `ttlfile`.
+
+    The IRI is the subject of the `<iri> a owl:Ontology` triple and the
+    prefix is the value of `vann:preferredNamespacePrefix`.
+
+    Returns a `(iri, prefix)` tuple.  Values that cannot be inferred
+    are None.
+    """
+    # pylint: disable=import-outside-toplevel
+    from rdflib import Graph, Namespace, OWL, RDF
+
+    vann = Namespace("http://purl.org/vocab/vann/")
+
+    ttlfile = Path(ttlfile)
+    if not ttlfile.exists():
+        return None, None
+
+    graph = Graph()
+    try:
+        graph.parse(ttlfile, format="turtle")
+    except Exception:  # pylint: disable=broad-exception-caught
+        return None, None
+
+    iri = next(graph.subjects(RDF.type, OWL.Ontology), None)
+    if iri is None:
+        return None, None
+    prefix = graph.value(iri, vann.preferredNamespacePrefix)
+    if prefix is None:
+        prefix = next(graph.objects(None, vann.preferredNamespacePrefix), None)
+    return str(iri), str(prefix) if prefix is not None else None
+
+
 def _infer_git_base_url(root, remote):
     """Infer Git server host from git remote URL."""
     cmd = ["git", "-C", str(root), "remote", "get-url", remote]
@@ -117,8 +160,9 @@ def setup_arguments(subparsers):
         "-n",
         metavar="NAME",
         help=(
-            "Name of the ontology.  By default it is inferred from the base "
-            "name of the `root` folder."
+            "Name of the ontology.  By default it is inferred from the "
+            "repository name (from --remote, or the base name of the `root` "
+            "folder), with a leading `application-` or `domain-` removed."
         ),
     )
     parser.add_argument(
@@ -126,8 +170,9 @@ def setup_arguments(subparsers):
         "-p",
         metavar="PREFIX",
         help=(
-            "Prefix for the ontology.  By default it is inferred from the "
-            "turtle file `{ONTOLOGY_NAME}.ttl`."
+            "Prefix for the ontology.  By default it is inferred from "
+            "vann:preferredNamespacePrefix in the turtle file "
+            "`{ONTOLOGY_NAME}.ttl`."
         ),
     )
     parser.add_argument(
@@ -136,7 +181,8 @@ def setup_arguments(subparsers):
         metavar="IRI",
         help=(
             "IRI for the ontology.  By default it is inferred from the "
-            "turtle file `{ONTOLOGY_NAME}.ttl`."
+            "`<iri> a owl:Ontology` triple in the turtle file "
+            "`{ONTOLOGY_NAME}.ttl`."
         ),
     )
     parser.add_argument(
@@ -187,7 +233,7 @@ def setup_arguments(subparsers):
 
 def setup_subcommand(
     args,
-):  # pylint: disable=too-many-locals,too-many-statements
+):  # pylint: disable=too-many-locals,too-many-statements,too-many-branches
     """Implements the setup sub-command."""
 
     thisdir = Path(__file__).resolve().parent
@@ -198,28 +244,31 @@ def setup_subcommand(
     github_dir = root / ".github"
     gitlab_dir = root / ".gitlab"
 
-    if ci_provider == "github":
-        workflows_dir = github_dir / "workflows"
-        scripts_dir = github_dir / "scripts"
-        workflows_dir.mkdir(mode=0o755, parents=True, exist_ok=True)
-        ci_root_dir = github_dir
-    else:
-        scripts_dir = gitlab_dir / "scripts"
-        gitlab_dir.mkdir(mode=0o755, parents=True, exist_ok=True)
-        ci_root_dir = gitlab_dir
+    config_path = get_config_path(root)
+    existing = load_config(config_path) if config_path.exists() else {}
 
-    # TODO: infer ONTOLOGY_PREFIX and ONTOLOGY_IRI
-    ontology_name = args.ontology_name if args.ontology_name else root.name
-    ontology_prefix = args.ontology_prefix
-    ontology_iri = args.ontology_iri
     git_repository = args.github_repository or _infer_repository(
         root, args.remote, ci_provider
     )
+    repo_name = git_repository.rsplit("/", 1)[-1] if git_repository else ""
+
+    ontology_name = (
+        args.ontology_name
+        or str(existing.get("ONTOLOGY_NAME") or "").strip()
+        or _default_ontology_name(repo_name or root.name)
+    )
+    ontology_prefix = args.ontology_prefix
+    ontology_iri = args.ontology_iri
+    if not ontology_prefix or not ontology_iri:
+        inferred_iri, inferred_prefix = _infer_ontology_iri_and_prefix(
+            root / f"{ontology_name}.ttl"
+        )
+        ontology_iri = ontology_iri or inferred_iri
+        ontology_prefix = ontology_prefix or inferred_prefix
     git_base_url = args.git_base_url or _infer_git_base_url(root, args.remote)
     if not git_base_url:
         git_base_url = "github.com" if ci_provider == "github" else "gitlab.com"
 
-    config_path = get_config_path(root)
     defaults = {
         "ONTOLOGY_NAME": ontology_name,
         "ONTOLOGY_PREFIX": ontology_prefix,
@@ -253,8 +302,19 @@ def setup_subcommand(
         raise ValueError(
             "Missing required variables in "
             f"{config_path}: {required}. "
-            "Please update the file and rerun `ontokit setup`."
+            "Please update the file and rerun `ontokit setup`, or provide "
+            "them with the --ontology-prefix and --ontology-iri options."
         )
+
+    if ci_provider == "github":
+        workflows_dir = github_dir / "workflows"
+        scripts_dir = github_dir / "scripts"
+        workflows_dir.mkdir(mode=0o755, parents=True, exist_ok=True)
+        ci_root_dir = github_dir
+    else:
+        scripts_dir = gitlab_dir / "scripts"
+        gitlab_dir.mkdir(mode=0o755, parents=True, exist_ok=True)
+        ci_root_dir = gitlab_dir
 
     ontology_name = config["ONTOLOGY_NAME"]
     ontology_prefix = config["ONTOLOGY_PREFIX"]
@@ -264,7 +324,12 @@ def setup_subcommand(
     def ignore(src, names):
         """Return file names to ignore when copying."""
         # pylint: disable=unused-argument
-        ignored = [name for name in names if name.endswith("~")]
+        ignored = [
+            name
+            for name in names
+            if name.endswith(("~", ".pyc"))
+            or name in ("__init__.py", "__pycache__")
+        ]
         if ci_provider == "gitlab" and Path(src) == srcdir / "scripts":
             ignored.append("init_ghpages.sh")
         return ignored
