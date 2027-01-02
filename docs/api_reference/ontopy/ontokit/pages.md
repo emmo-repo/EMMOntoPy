@@ -1,0 +1,3 @@
+# pages
+
+::: ontopy.ontokit.pages

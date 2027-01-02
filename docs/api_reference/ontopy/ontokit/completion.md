@@ -1,0 +1,3 @@
+# completion
+
+::: ontopy.ontokit.completion

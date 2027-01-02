@@ -534,12 +534,36 @@ ontokit --help # will give info on available subcommands
 ontokit subcommand --help  # info on the chosen subcommand
 ```
 
-Currently, there are four subcommands that have been developed: `setup`, `docs`, `context` and `bumpversion`.
+Currently, the following subcommands have been developed: `setup`, `check`, `pages`, `docs`, `context` and `bumpversion`.
+
+### Tab completion
+
+Tab completion for `ontokit` is installed for the current shell (bash, zsh or fish) with
+
+```console
+ontokit --install-completion
+```
+
+Start a new shell to enable it.  The completion script is generated from the ontokit
+options, so rerun the command after upgrading ontokit.  `ontokit --uninstall-completion`
+removes it again.  For custom setups, `ontokit --print-completion SHELL` prints the
+script.
+
+For bash, the script is installed in the bash-completion user directory
+(`~/.local/share/bash-completion/completions/`), which requires that the bash-completion
+package is installed.  For zsh, it is installed as `~/.zfunc/_ontokit` and a block
+adding `~/.zfunc` to `fpath` is added to `~/.zshrc`.
 
 ### ontokit setup
 
-`ontokit setup` will setup .github workflows and create an `.ontokit_conf.yaml` file in the
+`ontokit setup` will setup .github workflows and create an `.ontokit_conf.yml` file in the
 root of you repository. You should open, inspect and update this file once you have created it.
+
+The generated workflows are short.  They install ontokit from the master branch of EMMOntoPy
+and call `ontokit check` and `ontokit pages`, where all the logic is implemented.  Hence, the
+workflows always use the latest version of ontokit and rarely need to be updated.
+Unless `--no-init` is given, `ontokit setup` also initialises the GitHub Pages branch
+(see `ontokit pages --init` below).
 
 The created workflows follow the rules for creating [EMMO-based ontologies](https://github.com/emmo-repo/.github/wiki/DomainOntologiesBestPractice).
 It is recommenced to inspect the created workflows and update them if necessary.
@@ -550,6 +574,42 @@ any branch matching `[0-9]+.[0-9]+.[0-9]+` or `[0-9]+.[0-9]+.[0-9]+-*`.
 For persistent storage of versions of the ontology, a push to a branch matching `[0-9]+.[0-9]+.[0-9]+` or `[0-9]+.[0-9]+.[0-9]+-*`
 is necessary. Direct pushes to `main` or `master` will only update the "latest" documentation and not the versioned documentation.
 
+
+### ontokit check
+
+`ontokit check` checks the ontology `{ONTOLOGY_NAME}.ttl` against the EMMO conventions
+with `emmocheck`.  It is run by the CI workflows, but is also a simple standard way to
+run the tests locally:
+
+```console
+ontokit check            # in the root of the ontology repository
+ontokit check --verbose  # show the result of each test
+```
+
+The emmocheck configuration is read from the first existing of `.github/emmocheck_conf.yml`,
+`.gitlab/emmocheck_conf.yml` and `emmocheck_conf.yml`, or from the file given with `--configfile`.
+
+### ontokit pages
+
+`ontokit pages` builds the documentation site in the `public/` folder.  It creates the
+squashed, dependencies and inferred ontologies, documentation with `ontokit docs`, Widoco
+and `keywords` (from tripper) and a JSON-LD context in `public/context/context.json`.
+If the branch being built is a version number, like `1.2.3`, the site is also copied to
+`public/versions/1.2.3/`.  Deploying `public/` is left to the CI system.
+
+Creating the inferred ontology and the Widoco documentation requires Java.  ROBOT and
+Widoco are downloaded to `~/.cache/ontokit/` (or `$ONTOKIT_CACHE_DIR`) the first time
+they are needed.  Slow steps can be skipped when running locally, e.g.:
+
+```console
+ontokit pages --skip widoco --skip inferred
+```
+
+`ontokit pages --init` initialises the GitHub Pages branch with the squashed ontology
+and its dependencies, and `ontokit pages --release --version 1.2.3` copies the published
+ontologies on the GitHub Pages branch to `versions/1.2.3/`.  Both push to the remote
+repository.  They work in a temporary git worktree, so your current branch and working
+tree are left untouched.
 
 ### ontokit docs
 

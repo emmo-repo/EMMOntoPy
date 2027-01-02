@@ -2,7 +2,12 @@
 """General toolkit for managing ontologies."""
 
 import argparse
+import sys
+
+from ontopy.ontokit.completion import completion_arguments
 from ontopy.ontokit.setup import setup_arguments
+from ontopy.ontokit.check import check_arguments
+from ontopy.ontokit.pages import pages_arguments
 from ontopy.ontokit.docs import docs_arguments
 from ontopy.ontokit.context import context_arguments
 from ontopy.ontokit.bumpversion import bumpversion_arguments
@@ -16,19 +21,26 @@ def main(argv: "list" = None):
             Mainly for testing purposes, since it allows one to invoke the tool
             manually / through Python.
 
+    Returns:
+        Exit status.  Zero on success.
+
     """
     # General options
     parser = argparse.ArgumentParser(
+        prog="ontokit",
         description=__doc__,
         # usage="ontokit [GENERAL_OPTIONS] SUBCOMMAND [SUBCOMMAND_OPTIONS]"
     )
     parser.add_argument(
         "--debug", action="store_true", help="Show Python traceback on error."
     )
+    completion_arguments(parser)
 
     # Add sub-command arguments
     subparsers = parser.add_subparsers(required=True, help="Subcommands:")
     setup_arguments(subparsers)
+    check_arguments(subparsers)
+    pages_arguments(subparsers)
     docs_arguments(subparsers)
     context_arguments(subparsers)
     bumpversion_arguments(subparsers)
@@ -37,13 +49,14 @@ def main(argv: "list" = None):
 
     # Call the subcommand handler
     try:
-        return args.subcommand(args)
+        status = args.subcommand(args)
     except Exception as exc:  # pylint: disable=broad-exception-caught
         if args.debug:
             raise
-        print(f"{exc.__class__.__name__}: {exc}")
-        return exc
+        print(f"{exc.__class__.__name__}: {exc}", file=sys.stderr)
+        return 1
+    return status if isinstance(status, int) else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
