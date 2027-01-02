@@ -188,3 +188,45 @@ def print_config(config, stream=None):
             "  "
             f"{LEGACY_REPOSITORY_KEY}: {config.get(LEGACY_REPOSITORY_KEY, '')}"
         )
+
+
+def read_config(root, required=REQUIRED_CONFIG_KEYS) -> dict:
+    """Load and validate the ontokit configuration of repository `root`.
+
+    Arguments:
+        root: Root folder of the ontology repository.
+        required: Keys that must be present and non-empty.
+
+    Returns:
+        Configuration dict, with legacy keys and defaults resolved.
+
+    Raises:
+        FileNotFoundError: If the configuration file does not exist.
+        ValueError: If any of the `required` keys are missing.
+    """
+    path = get_config_path(root)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"The ontokit configuration file {path} does not exist. "
+            "Please run `ontokit setup` first."
+        )
+    config = load_config(path)
+    if (
+        not str(config.get("GIT_REPOSITORY") or "").strip()
+        and str(config.get(LEGACY_REPOSITORY_KEY) or "").strip()
+    ):
+        config["GIT_REPOSITORY"] = _as_string(config[LEGACY_REPOSITORY_KEY])
+    if not str(config.get("GIT_BASE_URL") or "").strip():
+        config["GIT_BASE_URL"] = "github.com"
+    if not str(config.get("BUILD_DIR") or "").strip():
+        config["BUILD_DIR"] = "build"
+
+    missing = [
+        key for key in missing_required_variables(config) if key in required
+    ]
+    if missing:
+        raise ValueError(
+            f"Missing required variables in {path}: {', '.join(missing)}. "
+            "Please update the file."
+        )
+    return config

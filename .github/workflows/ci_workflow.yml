@@ -218,6 +218,15 @@ jobs:
       run: |
         set -euo pipefail
 
+        # The `ontokit pages` tests need git, which is not in the slim
+        # container.  In containers we're root (no sudo); on runners sudo
+        # exists.
+        if ! command -v git >/dev/null 2>&1; then
+          SUDO=$(command -v sudo >/dev/null 2>&1 && echo sudo || true)
+          $SUDO apt-get update
+          $SUDO apt-get install -y --no-install-recommends git
+        fi
+
         # Install Python deps required by ontokit tests
         pip install -U -e .[ontokit]
 

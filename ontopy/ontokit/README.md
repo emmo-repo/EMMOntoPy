@@ -74,6 +74,21 @@ Notes on setting up workflows with `ontokit setup`:
   be taken that these workflows do not conflict with any other workflow
   present in the repository.
 
+* The generated workflows (and `.gitlab-ci.yml`) are kept short.  They
+  install ontokit from master and run:
+  - `ontokit check` (ci_tests.yml): run emmocheck on the ontology.
+  - `ontokit pages` (cd_ghpages.yml): build the documentation site in
+    `public/`, which the workflow then deploys.
+  - `ontokit pages --release --version VERSION` (cd_release.yml): copy the
+    published ontologies to `versions/VERSION/` on the GitHub Pages branch.
+
+  All logic lives in `check.py` and `pages.py`, so improvements reach all
+  ontology repositories without updating their workflows.
+
+* `ontokit setup` initialises the GitHub Pages branch with
+  `ontokit pages --init`, unless `--no-init` is given.  An existing
+  `emmocheck_conf.yml` is not overwritten.
+
 Notes on running `ontokit docs`:
 
 * The `ontokit docs` command generates documentation for the ontology and
