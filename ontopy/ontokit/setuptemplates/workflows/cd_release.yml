@@ -2,11 +2,16 @@ name: Release new version
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. 0.2.0). Defaults to the selected ref."
+        required: false
+        type: string
   release:
     types: [published]
 
 env:
-  TAG: ${{ github.ref_name }}
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 permissions:
   contents: write
@@ -50,5 +55,9 @@ jobs:
           git config --global user.email "${ONTOLOGY_NAME}@emmc.eu"
           git config --global user.name "${ONTOLOGY_NAME}"
           git add versions/${TAG#v}
-          git commit -m "Release version ${TAG#v}"
-          git push origin gh-pages
+          if git diff --cached --quiet; then
+            echo "No changes in versions/${TAG#v}; nothing to push."
+          else
+            git commit -m "Release version ${TAG#v}"
+            git push origin gh-pages
+          fi
