@@ -1,0 +1,3 @@
+# check
+
+::: ontopy.ontokit.check

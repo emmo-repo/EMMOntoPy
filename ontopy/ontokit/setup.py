@@ -16,6 +16,7 @@ from ontopy.ontokit.config import (
     print_config,
     update_config,
 )
+from ontopy.ontokit.pages import init_ghpages
 
 
 def _infer_repository(root, remote, provider):
@@ -233,7 +234,7 @@ def setup_arguments(subparsers):
 
 def setup_subcommand(
     args,
-):  # pylint: disable=too-many-locals,too-many-statements,too-many-branches
+):  # pylint: disable=too-many-locals,too-many-branches,too-many-statements
     """Implements the setup sub-command."""
 
     thisdir = Path(__file__).resolve().parent
@@ -306,64 +307,34 @@ def setup_subcommand(
             "them with the --ontology-prefix and --ontology-iri options."
         )
 
+    ci_root_dir = github_dir if ci_provider == "github" else gitlab_dir
+    ci_root_dir.mkdir(mode=0o755, parents=True, exist_ok=True)
+
+    # The emmocheck configuration belongs to the user, do not overwrite it
+    emmocheck_conf = ci_root_dir / "emmocheck_conf.yml"
+    if not emmocheck_conf.exists():
+        shutil.copy(srcdir / "emmocheck_conf.yml", emmocheck_conf)
+
     if ci_provider == "github":
         workflows_dir = github_dir / "workflows"
-        scripts_dir = github_dir / "scripts"
         workflows_dir.mkdir(mode=0o755, parents=True, exist_ok=True)
-        ci_root_dir = github_dir
-    else:
-        scripts_dir = gitlab_dir / "scripts"
-        gitlab_dir.mkdir(mode=0o755, parents=True, exist_ok=True)
-        ci_root_dir = gitlab_dir
-
-    ontology_name = config["ONTOLOGY_NAME"]
-    ontology_prefix = config["ONTOLOGY_PREFIX"]
-    ontology_iri = config["ONTOLOGY_IRI"]
-    git_repository = config["GIT_REPOSITORY"]
-
-    def ignore(src, names):
-        """Return file names to ignore when copying."""
-        # pylint: disable=unused-argument
-        ignored = [
-            name
-            for name in names
-            if name.endswith(("~", ".pyc"))
-            or name in ("__init__.py", "__pycache__")
-        ]
-        if ci_provider == "gitlab" and Path(src) == srcdir / "scripts":
-            ignored.append("init_ghpages.sh")
-        return ignored
-
-    shutil.copy(srcdir / "emmocheck_conf.yml", ci_root_dir)
-    shutil.copytree(
-        srcdir / "scripts",
-        scripts_dir,
-        ignore=ignore,
-        dirs_exist_ok=True,
-    )
-
-    if ci_provider == "github":
         for fname in glob(str(srcdir / "workflows" / "*.yml")):
-            outfile = workflows_dir / Path(fname).name
-            shutil.copy(fname, outfile)
+            shutil.copy(fname, workflows_dir / Path(fname).name)
     else:
         shutil.copy(srcdir / "gitlab-ci.yml", root / ".gitlab-ci.yml")
 
     # Initialise github pages branch
     if ci_provider == "github" and not args.no_init:
-        cmd = [
-            "bash",
-            str(scripts_dir / "init_ghpages.sh"),
-            f"--ghpages={args.github_pages_branch}",
-            f"--ontology-name={ontology_name}",
-            f"--ontology-prefix={ontology_prefix}",
-            f"--ontology-iri={ontology_iri}",
-            f"--remote={args.remote}",
-        ]
-        status = subprocess.call(cmd, cwd=root)  # nosec
-        if status:
-            raise RuntimeError(
-                f"init_ghpages.sh failed with exit status {status}. "
-                "Use --no-init to skip initialisation of the GitHub Pages "
-                "branch."
+        try:
+            init_ghpages(
+                root,
+                config,
+                branch=args.github_pages_branch,
+                remote=args.remote,
             )
+        except Exception as exc:
+            raise RuntimeError(
+                f"Initialisation of the GitHub Pages branch failed: {exc}  "
+                "Use --no-init to skip it, and run "
+                "`ontokit pages --init` later."
+            ) from exc

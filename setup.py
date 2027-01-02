@@ -162,7 +162,6 @@ setuptools.setup(
         "ontopy.ontokit": [
             "setuptemplates/*.yml",
             "setuptemplates/workflows/*.yml",
-            "setuptemplates/scripts/*.sh",
             "setuptemplates/css/*.css",
             "setuptemplates/js/*.js",
         ],

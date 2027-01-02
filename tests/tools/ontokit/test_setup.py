@@ -54,18 +54,16 @@ def test_setup_subcommand_writes_gitlab_files(tmp_path, monkeypatch):
 
     assert (tmp_path / ".gitlab-ci.yml").exists()
     assert (tmp_path / ".gitlab" / "emmocheck_conf.yml").exists()
-    assert not (tmp_path / ".gitlab" / "scripts" / "init_ghpages.sh").exists()
-    assert not (tmp_path / ".github" / "workflows").exists()
+    assert not (tmp_path / ".gitlab" / "scripts").exists()
+    assert not (tmp_path / ".github").exists()
     gitlab_ci = (tmp_path / ".gitlab-ci.yml").read_text(encoding="utf8")
-    assert "public/context/context.json" in gitlab_ci
-    assert "--include-imported" in gitlab_ci
-    assert '--include-namespace "${ONTOLOGY_IRI}#"' in gitlab_ci
+    assert "- ontokit check" in gitlab_ci
+    assert "- ontokit pages\n" in gitlab_ci
+    assert "- ontokit pages --release" in gitlab_ci
 
 
-def test_setup_subcommand_writes_context_step_in_github_workflow(
-    tmp_path, monkeypatch
-):
-    """GitHub workflow should publish a namespace-filtered JSON-LD context."""
+def test_setup_subcommand_writes_github_workflows(tmp_path, monkeypatch):
+    """GitHub workflows should delegate to ontokit subcommands."""
     monkeypatch.setattr(
         ontokit_setup,
         "_infer_repository",
@@ -88,12 +86,20 @@ def test_setup_subcommand_writes_context_step_in_github_workflow(
 
     ontokit_setup.setup_subcommand(args)
 
-    ghpages_workflow = (
-        tmp_path / ".github" / "workflows" / "cd_ghpages.yml"
-    ).read_text(encoding="utf8")
-    assert "public/context/context.json" in ghpages_workflow
-    assert "--include-imported" in ghpages_workflow
-    assert '--include-namespace "${ONTOLOGY_IRI}#"' in ghpages_workflow
+    workflows = tmp_path / ".github" / "workflows"
+
+    def read(name):
+        return (workflows / name).read_text(encoding="utf8")
+
+    assert "run: ontokit check\n" in read("ci_tests.yml")
+    assert "run: ontokit pages\n" in read("cd_ghpages.yml")
+    assert "run: ontokit pages --release" in read("cd_release.yml")
+
+    # An existing emmocheck configuration is not overwritten
+    emmocheck_conf = tmp_path / ".github" / "emmocheck_conf.yml"
+    emmocheck_conf.write_text("skip: [test_*]\n", encoding="utf8")
+    ontokit_setup.setup_subcommand(args)
+    assert emmocheck_conf.read_text(encoding="utf8") == "skip: [test_*]\n"
 
 
 def test_setup_subcommand_does_not_init_ghpages_for_gitlab(
@@ -122,11 +128,10 @@ def test_setup_subcommand_does_not_init_ghpages_for_gitlab(
 
     called = {}
 
-    def fake_call(*_args, **_kwargs):
+    def fake_init_ghpages(*_args, **_kwargs):
         called["value"] = True
-        return 0
 
-    monkeypatch.setattr(ontokit_setup.subprocess, "call", fake_call)
+    monkeypatch.setattr(ontokit_setup, "init_ghpages", fake_init_ghpages)
     ontokit_setup.setup_subcommand(args)
 
     assert not called
@@ -236,8 +241,7 @@ def test_setup_subcommand_infers_iri_and_prefix(tmp_path, monkeypatch):
         "cd_release.yml",
         "ci_tests.yml",
     ]
-    scripts = tmp_path / ".github" / "scripts"
-    assert sorted(p.name for p in scripts.iterdir()) == ["init_ghpages.sh"]
+    assert not (tmp_path / ".github" / "scripts").exists()
 
 
 def test_setup_subcommand_missing_iri_creates_no_dirs(tmp_path, monkeypatch):
@@ -268,7 +272,7 @@ def test_setup_subcommand_missing_iri_creates_no_dirs(tmp_path, monkeypatch):
 
 
 def test_setup_subcommand_calls_init_ghpages(tmp_path, monkeypatch):
-    """init_ghpages.sh should be called with options it understands."""
+    """Setup should initialise the GitHub Pages branch unless --no-init."""
     import pytest
 
     monkeypatch.setattr(
@@ -291,25 +295,18 @@ def test_setup_subcommand_calls_init_ghpages(tmp_path, monkeypatch):
     )
     calls = []
 
-    def fake_call(cmd, **kwargs):
-        calls.append((cmd, kwargs))
-        return 0
+    def fake_init_ghpages(root, config, **kwargs):
+        calls.append((root, config["ONTOLOGY_PREFIX"], kwargs))
 
-    monkeypatch.setattr(ontokit_setup.subprocess, "call", fake_call)
+    monkeypatch.setattr(ontokit_setup, "init_ghpages", fake_init_ghpages)
     ontokit_setup.setup_subcommand(args)
-
-    cmd, kwargs = calls[0]
-    assert cmd == [
-        "bash",
-        str(tmp_path / ".github" / "scripts" / "init_ghpages.sh"),
-        "--ghpages=pages",
-        "--ontology-name=demo",
-        "--ontology-prefix=dmo",
-        "--ontology-iri=https://example.org/demo",
-        "--remote=upstream",
+    assert calls == [
+        (tmp_path, "dmo", {"branch": "pages", "remote": "upstream"})
     ]
-    assert kwargs == {"cwd": tmp_path}
 
-    monkeypatch.setattr(ontokit_setup.subprocess, "call", lambda *_a, **_kw: 1)
+    def failing_init_ghpages(*_args, **_kwargs):
+        raise FileNotFoundError("Missing ontology file")
+
+    monkeypatch.setattr(ontokit_setup, "init_ghpages", failing_init_ghpages)
     with pytest.raises(RuntimeError, match="--no-init"):
         ontokit_setup.setup_subcommand(args)
