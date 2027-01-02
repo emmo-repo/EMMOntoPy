@@ -89,3 +89,17 @@ def test_missing_required_variables_accepts_legacy_repository_key():
         "BUILD_DIR": "build",
     }
     assert missing_required_variables(config) == []
+
+
+def test_read_config_missing_required(tmp_path):
+    """read_config() should raise if a required key is missing."""
+    import pytest
+
+    from ontopy.ontokit.config import read_config
+
+    (tmp_path / ".ontokit_conf.yml").write_text(
+        "ONTOLOGY_NAME: demo\n", encoding="utf8"
+    )
+    assert read_config(tmp_path, required=("ONTOLOGY_NAME",))
+    with pytest.raises(ValueError, match="ONTOLOGY_IRI"):
+        read_config(tmp_path)
