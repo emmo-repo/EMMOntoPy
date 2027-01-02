@@ -82,7 +82,8 @@ jobs:
     - name: Copy readme and license files to gh-pages
       run: |
         mkdir -p "${BUILD_DIR}"
-        cp README.md LICENSE "${BUILD_DIR}/."
+        mkdir public
+        cp README.md LICENSE .ontokit_conf.yml public/.
 
     - name: Create dependencies on gh-pages
       run: |
