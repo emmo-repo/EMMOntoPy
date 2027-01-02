@@ -190,7 +190,7 @@ def print_config(config, stream=None):
         )
 
 
-def read_config(root, required=REQUIRED_CONFIG_KEYS):
+def read_config(root, required=REQUIRED_CONFIG_KEYS) -> dict:
     """Load and validate the ontokit configuration of repository `root`.
 
     Arguments:
