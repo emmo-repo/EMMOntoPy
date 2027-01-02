@@ -4,6 +4,7 @@
 import argparse
 import sys
 
+from ontopy.ontokit.completion import completion_arguments
 from ontopy.ontokit.setup import setup_arguments
 from ontopy.ontokit.check import check_arguments
 from ontopy.ontokit.pages import pages_arguments
@@ -26,12 +27,14 @@ def main(argv: "list" = None):
     """
     # General options
     parser = argparse.ArgumentParser(
+        prog="ontokit",
         description=__doc__,
         # usage="ontokit [GENERAL_OPTIONS] SUBCOMMAND [SUBCOMMAND_OPTIONS]"
     )
     parser.add_argument(
         "--debug", action="store_true", help="Show Python traceback on error."
     )
+    completion_arguments(parser)
 
     # Add sub-command arguments
     subparsers = parser.add_subparsers(required=True, help="Subcommands:")

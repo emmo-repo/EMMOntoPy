@@ -536,6 +536,24 @@ ontokit subcommand --help  # info on the chosen subcommand
 
 Currently, the following subcommands have been developed: `setup`, `check`, `pages`, `docs`, `context` and `bumpversion`.
 
+### Tab completion
+
+Tab completion for `ontokit` is installed for the current shell (bash, zsh or fish) with
+
+```console
+ontokit --install-completion
+```
+
+Start a new shell to enable it.  The completion script is generated from the ontokit
+options, so rerun the command after upgrading ontokit.  `ontokit --uninstall-completion`
+removes it again.  For custom setups, `ontokit --print-completion SHELL` prints the
+script.
+
+For bash, the script is installed in the bash-completion user directory
+(`~/.local/share/bash-completion/completions/`), which requires that the bash-completion
+package is installed.  For zsh, it is installed as `~/.zfunc/_ontokit` and a block
+adding `~/.zfunc` to `fpath` is added to `~/.zshrc`.
+
 ### ontokit setup
 
 `ontokit setup` will setup .github workflows and create an `.ontokit_conf.yml` file in the
