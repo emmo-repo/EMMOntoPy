@@ -57,6 +57,14 @@ Notes on setting up workflows with `ontokit setup`:
   `.ontokit_conf.yml` at runtime, making this file the single source
   of truth for ontokit configuration.
 
+  Unless given on the command line, the defaults are inferred as follows:
+  - `ONTOLOGY_NAME`: the repository name, with a leading `application-`
+    or `domain-` removed (e.g. `domain-battery` gives `battery`).
+  - `ONTOLOGY_IRI`: the subject of the `<iri> a owl:Ontology` triple in
+    `{ONTOLOGY_NAME}.ttl`.
+  - `ONTOLOGY_PREFIX`: the value of `vann:preferredNamespacePrefix` in
+    `{ONTOLOGY_NAME}.ttl`.  Left empty if not found.
+
 
 * When running `ontokit setup` with the default provider, a new set of
   `*.yml` files is created in .github/workflows/. These files define the
