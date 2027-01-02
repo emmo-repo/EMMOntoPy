@@ -1,5 +1,12 @@
 *.ttl
 *.rdfxml
 *.owl
+*.rst
+*.png
+*.html
+*.md
+conf.py
+_*/
 test_ontoconvert6/
 test_ontoconvert7/
+saved_*/
