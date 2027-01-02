@@ -79,11 +79,9 @@ jobs:
       run: |
         wget --quiet https://github.com/dgarijo/Widoco/releases/download/v1.4.25/widoco-1.4.25-jar-with-dependencies_JDK-17.jar
 
-    - name: Copy readme and license files to gh-pages
+    - name: Create build directory
       run: |
         mkdir -p "${BUILD_DIR}"
-        mkdir public
-        cp README.md LICENSE .ontokit_conf.yml public/.
 
     - name: Create dependencies on gh-pages
       run: |
@@ -149,6 +147,9 @@ jobs:
 
     - name: Generate Ontokit documentation to public
       run: ontokit docs --iri-regex=${ONTOLOGY_IRI} . && touch public/.nojekyll
+
+    - name: Copy readme, license and ontokit config to public
+      run: cp README.md LICENSE .ontokit_conf.yml public/.
 
     - name: Generate JSON-LD context to public/context
       run: |
