@@ -351,12 +351,19 @@ def setup_subcommand(
 
     # Initialise github pages branch
     if ci_provider == "github" and not args.no_init:
-        args = [
-            scripts_dir / "init_ghpages.sh",
+        cmd = [
+            "bash",
+            str(scripts_dir / "init_ghpages.sh"),
             f"--ghpages={args.github_pages_branch}",
-            f"--ontology_name={ontology_name}",
-            f"--ontology_prefix={ontology_prefix}",
-            f"--ontology_iri={ontology_iri}",
+            f"--ontology-name={ontology_name}",
+            f"--ontology-prefix={ontology_prefix}",
+            f"--ontology-iri={ontology_iri}",
             f"--remote={args.remote}",
         ]
-        subprocess.call(args, shell=True)  # nosec
+        status = subprocess.call(cmd, cwd=root)  # nosec
+        if status:
+            raise RuntimeError(
+                f"init_ghpages.sh failed with exit status {status}. "
+                "Use --no-init to skip initialisation of the GitHub Pages "
+                "branch."
+            )

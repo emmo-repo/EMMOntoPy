@@ -12,8 +12,8 @@ Options:
   -g, --ghpages BRANCH          Name of GitHub Pages branch. Default: gh-pages
   -n, --ontology-name NAME      Name of ontology.
   -p, --ontology-prefix PREFIX  Ontology prefix.
-  -n, --ontology-iri IRI        Ontology IRI.
-  -r, --remote                  Remote git repository. Default: origin
+  -i, --ontology-iri IRI        Ontology IRI.
+  -r, --remote REMOTE           Remote git repository. Default: origin
 
 EOF
 }
@@ -26,7 +26,9 @@ ONTOLOGY_IRI=
 REMOTE=origin
 
 ## Parse options
-TEMP=$(getopt -o hg: --long help,ghpages:,ontology: -- "$@")
+TEMP=$(getopt -o hg:n:p:i:r: \
+    --long help,ghpages:,ontology-name:,ontology-prefix:,ontology-iri:,remote: \
+    -- "$@")
 [ $? != 0 ] && exit 1
 eval set -- "$TEMP"
 while true; do

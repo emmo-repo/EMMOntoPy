@@ -265,3 +265,51 @@ def test_setup_subcommand_missing_iri_creates_no_dirs(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="--ontology-prefix"):
         ontokit_setup.setup_subcommand(args)
     assert not (tmp_path / ".github").exists()
+
+
+def test_setup_subcommand_calls_init_ghpages(tmp_path, monkeypatch):
+    """init_ghpages.sh should be called with options it understands."""
+    import pytest
+
+    monkeypatch.setattr(
+        ontokit_setup,
+        "_infer_repository",
+        lambda *_args, **_kwargs: "placeholder/demo",
+    )
+    args = Namespace(
+        root=str(tmp_path),
+        ci_provider="github",
+        ontology_name="demo",
+        ontology_prefix="dmo",
+        ontology_iri="https://example.org/demo",
+        github_pages_branch="pages",
+        remote="upstream",
+        github_repository=None,
+        git_base_url="example.org",
+        no_init=False,
+        debug=False,
+    )
+    calls = []
+
+    def fake_call(cmd, **kwargs):
+        calls.append((cmd, kwargs))
+        return 0
+
+    monkeypatch.setattr(ontokit_setup.subprocess, "call", fake_call)
+    ontokit_setup.setup_subcommand(args)
+
+    cmd, kwargs = calls[0]
+    assert cmd == [
+        "bash",
+        str(tmp_path / ".github" / "scripts" / "init_ghpages.sh"),
+        "--ghpages=pages",
+        "--ontology-name=demo",
+        "--ontology-prefix=dmo",
+        "--ontology-iri=https://example.org/demo",
+        "--remote=upstream",
+    ]
+    assert kwargs == {"cwd": tmp_path}
+
+    monkeypatch.setattr(ontokit_setup.subprocess, "call", lambda *_a, **_kw: 1)
+    with pytest.raises(RuntimeError, match="--no-init"):
+        ontokit_setup.setup_subcommand(args)
